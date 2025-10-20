@@ -1,0 +1,88 @@
+#!/bin/sh
+Usage ()
+{
+    echo "Usage: devinfo <command> [<arguments>]"
+
+    echo "Commands:"
+    echo "        get        <config>"
+    echo "        set        <config> <value>"
+    echo "        list"
+}
+
+case "${1}" in
+    set)
+        if [ "${2}" = "" ] || [ "${3}" = "" ]; then
+            echo "Missing parameter for set command!!"
+            Usage
+            exit
+        fi
+        name=$(cat /proc/mtd | grep Devinfo | cut -d ":" -f 1 | sed s/mtd/mtdblock/g)
+        if [ "$name" = "" ]; then
+            echo "Device info not exist"
+            exit
+        fi
+        dd if=/dev/$name of=/tmp/setdevinfo.txt bs=512 count=4 > /dev/null 2>&1
+        if [ "$?" != "0" ]; then
+            echo "set set ${2}=${3} fail"
+            rm /tmp/setdeviceinfo.txt
+            exit
+        fi
+        wificonf -f /tmp/setdevinfo.txt set ${2} ${3}
+        if [ "$?" != "0" ]; then
+            echo "set ${2}=${3} fail"
+            rm /tmp/setdevinfo.txt
+            exit
+        fi
+        dd if=/tmp/setdevinfo.txt of=/dev/$name bs=512 count=4 > /dev/null 2>&1
+        if [ "$?" != "0" ]; then
+            echo "set ${2}=${3} fail"
+            rm /tmp/setdevinfo.txt
+            exit
+        fi                
+        echo "set ${2}=${3} successful"
+        rm /tmp/setdevinfo.txt
+        ;;
+    get)
+        name=$(cat /proc/mtd | grep Devinfo | cut -d ":" -f 1 | sed s/mtd/mtdblock/g)
+        if [ "$name" = "" ]; then
+            echo "Device info not exist"
+            exit
+        fi
+        dd if=/dev/$name of=/tmp/getdevinfo.txt bs=512 count=4 > /dev/null 2>&1
+        if [ "$?" != "0" ]; then
+            echo "get ${2} fail"
+            rm /tmp/getdevinfo.txt
+            exit
+        fi
+        val=`wificonf -f /tmp/getdevinfo.txt get ${2}`
+        if [ "$?" != "0" ]; then
+            echo "get ${2} fail"
+            rm /tmp/getdevinfo.txt
+            exit
+        fi
+        echo ${2}=${val}
+        rm /tmp/getdevinfo.txt
+        ;;
+    list)
+        name=$(cat /proc/mtd | grep Devinfo | cut -d ":" -f 1 | sed s/mtd/mtdblock/g)
+        if [ "$name" = "" ]; then
+            echo "Device info not exist"
+            exit
+        fi
+        dd if=/dev/$name of=/tmp/listdevinfo.txt bs=512 count=4 > /dev/null 2>&1
+        if [ "$?" != "0" ]; then
+            echo "list fail"
+            rm /tmp/listdevinfo.txt
+            exit
+        fi
+        cat /tmp/listdevinfo.txt |
+        while read in; do
+                echo "$in" | awk -F"=" '{print $1}'
+        done
+        rm /tmp/listdevinfo.txt
+        ;;
+    *)
+		echo "invalid command"
+		Usage
+		;;
+esac

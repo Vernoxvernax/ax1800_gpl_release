@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <title>Basic Settings</title>
+    <meta http-equiv="expires" content="0">
+    <meta http-equiv="cache-control" content="no-cache">
+    <meta http-equiv="pragma" content="no-cache">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<!--css-->
+    <link rel="stylesheet" href="./css/bootstrap.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/style.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/app.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/pages.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+	<!--jquery-->
+	<script src="js/jquery-3.6.0.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<!--source code-->
+    <script type="text/javascript" src="./assets/respond.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    
+    <script language="javascript" type="text/javascript" src="./assets/custom.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<!--fix IE browser issue-->
+	<script src="js/polyfill.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <!--add language library part for html -->
+    <script src="js/vue.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <script src="js/vue-i18n.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <!--change the language for the layout-->
+	<script src="js/const_languages.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script src="js/gui_common_api.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <script src="js/dynamic_change_languages.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script>
+		var database;
+		var guest_status = "off";
+		function mount_select_show_event()
+		{
+			$('#id_wl1_security_mode').change(function() {
+				var select_data = this.value;
+				update_page_content('id_show_wl1_security_mode','set',update_page_content('id_wl1_security_mode','get'));
+				$('#Passphrase').hide();
+				switch(select_data) {
+					case 'wpa2_wpa3_personal':
+					case 'wpa2_personal':
+					case 'wpa3_personal':
+						$('#Passphrase').show();
+						break;
+						
+					case 'disabled':
+						$('#Passphrase').hide();
+						break;
+						
+					default:
+						break;
+				}
+			});
+			
+			$('#id_wl0_security_mode').change(function() {
+				var select_data = this.value;
+				update_page_content('id_show_wl0_security_mode','set',update_page_content('id_wl0_security_mode','get'));
+				switch(select_data) {
+					case 'wpa2_wpa3_personal':
+					case 'wpa2_personal':
+					case 'wpa3_personal':
+						$('#trPassphrase').show();
+						break;
+						
+					case 'disabled':
+						$('#trPassphrase').hide();
+						break;
+						
+					default:
+						break;
+				}
+			});
+		}
+		
+		function init_success_callback(resp, status, xhr) {	
+			//should update the gui each data from here
+			database = resp;
+			console.log(resp);
+			
+			//5g
+			var net_mode_5g_ = resp.Information.net_mode_5g; //Mixed:17, Wireless-AC/N/A:14, Wireless-A Only:2, Wireless-N Only:11, Disabled:99
+			var id_ssid_5g_ = resp.Information.ssid_5g;
+			var channel_width_5g_ = resp.Information._wl1_nbw; //Auto:1, 20 MHz Only:0, 40 MHz Only:2
+			var channel_5g_ = resp.Information._wl1_channel;
+			var broadcast_ssid_5g_ = resp.Information.broadcast_ssid5g;
+			var region_5g_ = resp.Information.region_5g;
+
+			//update UI
+			update_page_content("net_mode_5g","set",net_mode_5g_);
+			update_selected("net_mode_5g");
+			update_page_content("id_ssid5g","set",id_ssid_5g_);
+			update_page_content("_wl1_nbw","set",channel_width_5g_);
+			update_selected("_wl1_nbw_");
+			
+			//update hidden
+			update_page_content("id_ssid_5g","set",id_ssid_5g_);
+			update_page_content("id_wl1_nbw","set",channel_width_5g_);
+			update_page_content("id_wl1_channel","set",channel_5g_);
+
+			//update the select body and content for 5G
+			update_page_select_content('_wl1_channel','remove');
+			
+			//add auto option with multiple language
+			update_page_select_content('_wl1_channel','append',0,language_app.$t('block_page.str_combo_auto'));
+			
+			var json_data_reply_5g_select = [resp.Information.Channel_5G_Information];
+			for(i=0; i<json_data_reply_5g_select.length; i++){
+				Object.keys(json_data_reply_5g_select[i]).forEach(function(k){
+					var channel = json_data_reply_5g_select[i][k].channel;
+					var value = json_data_reply_5g_select[i][k].num;
+					update_page_select_content('_wl1_channel','append',value,channel);
+				});
+			}
+			update_page_content("_wl1_channel","set",channel_5g_);
+			update_selected("_wl1_channel_");
+			
+			//update the option status
+			if((parseInt(net_mode_5g_)==2) ||
+				(parseInt(net_mode_5g_)==11 && parseInt(channel_width_5g_)==0)){
+				$("#_wl1_channel option[value=" + 165 + "]").prop("disabled", false);
+			}
+			else{
+				$("#_wl1_channel option[value=" + 165 + "]").prop("disabled", true);
+			}
+
+			if(resp.Information.broadcast_ssid5g == "on"){
+				update_page_content("_closed_5g","set");
+			    update_page_content('id_broadcast_ssid5g','set','on');
+			}
+			else{
+				update_page_content("_closed_5g","clear");
+				update_page_content('id_broadcast_ssid5g','set','off');
+			}
+
+			$('#switch_5g').prop("checked", true);
+			$('#switch_5g').val(1);
+			$('#table_5g').show();
+			if(parseInt(net_mode_5g_) == 99) {
+				$('#_wl1_nbw').attr("disabled","disabled");
+				$('#id_ssid5g').attr("disabled","disabled");
+				$('#_wl1_channel').attr("disabled","disabled");
+				$('#_closed_5g').attr("disabled","disabled");
+				$('#id_wl1_security_mode').attr("disabled","disabled");
+				$('#id_wl1_wpa_psk').attr("disabled","disabled");
+				
+				$('#switch_5g').prop("checked", false);
+				$('#switch_5g').val(0);
+				$('#table_5g').hide();
+			} else if(parseInt(net_mode_5g_) == 2) {
+				update_page_content('_wl1_nbw','set','0');
+				update_selected("_wl1_nbw_");
+				$('#_wl1_nbw').attr("disabled","disabled");
+				$("#_wl1_channel option[value=" + 165 + "]").prop("disabled", false);
+			} else {
+				if(parseInt(channel_width_5g_) == 0)
+					$("#_wl1_channel option[value=" + 165 + "]").prop("disabled", false);
+				else
+					$("#_wl1_channel option[value=" + 165 + "]").prop("disabled", true);
+			}
+
+			update_page_content('id_wl1_security_mode','set',resp.Information.wl1_security_mode);
+			var security5gmode = update_page_content('id_wl1_security_mode','get');
+			update_page_content('id_show_wl1_security_mode','set',security5gmode);
+			update_page_content('id_wl1_wpa_psk','set','*******');
+			$("#id_wl1_security_mode").trigger("change");
+
+			//2g
+			var net_mode_24g_ = resp.Information.net_mode_24g; //Mixed:9, Wireless-B/G Only:0, Wireless-B Only:1, Wireless-G Only:4, Wireless-N Only:6, Disabled:99
+			var id_ssid_24g_ = resp.Information.ssid_24g;
+			var channel_width_24g_ = resp.Information._wl0_nbw; //Auto:1, 20 MHz Only:0
+			var channel_24g_ = resp.Information._wl0_channel;
+			var broadcast_ssid_24g_ = resp.Information.broadcast_ssid24g;
+			var region_24g_ = resp.Information.region_24g;
+			
+			//update UI
+			update_page_content("net_mode_24g","set",net_mode_24g_);
+			update_selected("net_mode_24g");
+			update_page_content("id_ssid2g","set",id_ssid_24g_);
+			update_page_content("_wl0_nbw","set",channel_width_24g_);
+			update_selected("_wl0_nbw_");
+			
+			//update hidden
+			update_page_content("id_ssid_2g","set",id_ssid_24g_);
+			update_page_content("id_wl0_nbw","set",channel_width_24g_);
+			update_page_content("id_wl0_channel","set",channel_24g_);
+			
+			//update the select body and content for 2.4G
+			update_page_select_content('_wl0_channel','remove');
+			
+			//add auto option with multiple language
+			update_page_select_content('_wl0_channel','append',0,language_app.$t('block_page.str_combo_auto'));
+			
+			var json_data_reply_24g_select = [resp.Information.Channel_2G_Information];
+			for(i=0; i<json_data_reply_24g_select.length; i++){
+				Object.keys(json_data_reply_24g_select[i]).forEach(function(k){
+					var channel = json_data_reply_24g_select[i][k].channel;
+					var value = json_data_reply_24g_select[i][k].num;
+					update_page_select_content('_wl0_channel','append',value,channel);
+				});
+			}
+			update_page_content("_wl0_channel","set",channel_24g_);
+			update_selected("_wl0_channel_");
+			
+			if(resp.Information.broadcast_ssid24g=="on"){
+				update_page_content("_closed_24g","set");
+				update_page_content('id_broadcast_ssid24g','set','on');
+			}
+			else{
+				update_page_content("_closed_24g","clear");			
+				update_page_content('id_broadcast_ssid24g','set','off');
+			}
+			
+			$('#switch_2g').prop("checked", true);
+			$('#switch_2g').val(1);
+			$('#table_2g').show();
+			if(parseInt(net_mode_24g_) == 99) {
+				$('#_wl0_nbw').attr("disabled","disabled");
+				$('#id_ssid2g').attr("disabled","disabled");
+				$('#_wl0_channel').attr("disabled","disabled");
+				$('#_closed_24g').attr("disabled","disabled");
+				//update_page_content('id_broadcast_ssid24g','set','off');
+				$('#id_wl0_security_mode').attr("disabled","disabled");
+				$('#id_wl0_wpa_psk').attr("disabled","disabled");
+				
+				$('#switch_2g').prop("checked", false);
+				$('#switch_2g').val(0);
+				$('#table_2g').hide();
+			}  else if((parseInt(net_mode_24g_) == 0) || (parseInt(net_mode_24g_) == 1) || (parseInt(net_mode_24g_) == 4)){
+				update_page_content('_wl0_nbw','set','0');
+				update_selected("_wl0_nbw_");
+				$('#_wl0_nbw').attr("disabled","disabled");
+			}
+
+			update_page_content('id_wl0_security_mode','set',resp.Information.wl0_security_mode);
+			var security24gmode = update_page_content('id_wl0_security_mode','get');
+			update_page_content('id_show_wl0_security_mode','set',security24gmode);
+			update_page_content('id_wl0_wpa_psk','set','*******');
+			$("#id_wl0_security_mode").trigger("change");
+			
+			// current channel
+			$('#current_channel_5g').html(resp.Information.current_channel_5g);
+			$('#current_channel_2g').html(resp.Information.current_channel_2g);
+		
+			$('#language_setting').data('serialize',$('#language_setting').serialize());
+			mount_check_event();
+		}
+
+		function mount_check_event(){
+			mount_check_function_strlen('id_ssid5g',1,32,database.Information.ssid_5g,language_app.$t('dashboard_configuration_wifi.str_wifi_alert_ssid'));
+			mount_check_function_ascii("id_ssid5g",database.Information.ssid_5g,language_app.$t('dashboard_configuration_wifi.str_wifi_alert_ssid'));
+
+			mount_check_function_ascii("id_wl1_wpa_psk","*******",language_app.$t('config_wifi_wireless.str_alert_psk'));
+			mount_check_function_strlen('id_wl1_wpa_psk',8,63,"*******",language_app.$t('config_wifi_wireless.str_alert_psk'));
+
+			mount_check_function_strlen('id_ssid2g',1,32,database.Information.ssid_24g,language_app.$t('dashboard_configuration_wifi.str_wifi_alert_ssid'));
+			mount_check_function_ascii("id_ssid2g",database.Information.ssid_24g,language_app.$t('dashboard_configuration_wifi.str_wifi_alert_ssid'));
+
+			mount_check_function_ascii("id_wl0_wpa_psk","*******",language_app.$t('config_wifi_wireless.str_alert_psk'));
+			mount_check_function_strlen('id_wl0_wpa_psk',8,63,"*******",language_app.$t('config_wifi_wireless.str_alert_psk'));
+		}
+
+		function set_success_callback(resp, status, xhr) {	
+			//only reload page
+			console.log(resp);
+			$('#loader').hide();
+			location.reload();
+		}
+
+		function check_changed()
+		{
+			if($('#language_setting').serialize()==$('#language_setting').data('serialize')){
+				alert(language_app.$t('block_page.str_config_nochange'));
+				console.log("Form not changed");
+				return 1;
+			}
+			else{
+				console.log("Form changed");
+				return 0;
+			}
+		}		
+
+		function ios_ssid_check(obj)
+		{
+			const damaged_ssid = ["%secretclub%power", "%p%s%s%s%s%n"];
+			for (let i in damaged_ssid) {
+				if(obj.val() == damaged_ssid[i])
+					return -1;
+			}
+			return 0;
+		}
+
+		$(function() {
+			common_get_data("get",init_success_callback);
+
+			mount_select_show_event();
+			//mount event on those button
+			$("#btnSave").click(function(){
+				//update_page_content("net_mode_24g","get")
+				
+				var status_5g = update_page_content("net_mode_5g","get","value");
+				var status_2g = update_page_content("net_mode_24g","get","value");
+				if(guest_status == "on" && (parseInt(status_2g)==99 || parseInt(status_5g)==99)){
+					alert(language_app.$t('dashboard_configuration_wifi.str_wifi_alert_guest_disable'));
+				}
+
+				if(ios_ssid_check($("#id_ssid2g")) == -1 || ios_ssid_check($("#id_ssid5g")) == -1){
+					if(confirm(language_app.$t('dashboard_configuration_wifi.str_wifi_alert_ios_ssid')) == false)
+						return;
+				}
+
+				if(check_changed() == 0){
+					var form_data = make_jsondata_from_form('language_setting','set');
+					console.log(form_data);
+					common_set_data(form_data,set_success_callback);
+					$('#loader').show();
+				}
+
+			});		
+			
+			$("#btnCancel").click(function(){
+				//onclick="document.location.reload(true)"
+				location.reload();
+			});		
+
+			$("#net_mode_24g").change(function(){
+				var net_mode_24g_ = $('#net_mode_24g').val();
+				var ssid_24g_ = $('#id_ssid2g').val();
+				var channel_width_24g_ = $('#_wl0_nbw').val();
+				var channel_24g_ = $('#_wl0_channel').val();
+				var _closed_24g_ = $('#_closed_24g').val();
+
+				update_page_content("net_mode_24g","set",net_mode_24g_);
+				update_selected("net_mode_24g");
+	
+				if(parseInt(net_mode_24g_) == 99) {
+					$('#_wl0_nbw').attr("disabled","disabled");
+					$('#id_ssid2g').attr("disabled","disabled");
+					$('#_wl0_channel').attr("disabled","disabled");
+					$('#_closed_24g').attr("disabled","disabled");
+					$('#id_wl0_security_mode').attr("disabled","disabled");
+				    $('#id_wl0_wpa_psk').attr("disabled","disabled");
+					//update_page_content('id_broadcast_ssid24g','set','off');
+				} else {
+					$('#_wl0_nbw').removeAttr("disabled","disabled");
+					$('#id_ssid2g').removeAttr("disabled","disabled");
+					$('#_wl0_channel').removeAttr("disabled","disabled");
+					$('#_closed_24g').removeAttr("disabled","disabled");
+					$('#id_wl0_security_mode').removeAttr("disabled","disabled");
+				    $('#id_wl0_wpa_psk').removeAttr("disabled","disabled");
+
+					if((parseInt(net_mode_24g_) == 0) || (parseInt(net_mode_24g_) == 1) || (parseInt(net_mode_24g_) == 4)){
+						update_page_content('_wl0_nbw','set','0');
+						update_selected("_wl0_nbw_");
+						$('#_wl0_nbw').attr("disabled","disabled");
+					}
+					//update_page_content('id_broadcast_ssid24g','set','on');
+				}
+				
+				update_page_content('id_ssid_2g','set',ssid_24g_);
+				update_page_content('id_wl0_nbw','set',channel_width_24g_);
+				update_page_content('id_wl0_channel','set',channel_24g_);
+			});
+			$("#_wl0_nbw").change(function(){
+				var channel_width_24g_ = $('#_wl0_nbw').val();
+				update_page_content("_wl0_nbw","set",channel_width_24g_);
+				update_page_content("id_wl0_nbw","set",channel_width_24g_);
+				update_selected("_wl0_nbw_");
+			});	
+			
+			
+			//following is 5g select behavior
+			$("#net_mode_5g").change(function(){
+				var net_mode_5g_ = $('#net_mode_5g').val();
+				var channel_width_5g_ = $('#_wl1_nbw').val();
+				var _closed_5g_ = $('#_closed_5g').val();
+				if(parseInt(net_mode_5g_) == 99) {
+					$('#_wl1_nbw').attr("disabled","disabled");
+					$('#id_ssid5g').attr("disabled","disabled");
+					$('#_wl1_channel').attr("disabled","disabled");
+					$('#_closed_5g').attr("disabled","disabled");
+					$('#id_wl1_security_mode').attr("disabled","disabled");
+					$('#id_wl1_wpa_psk').attr("disabled","disabled");
+				} else {
+					$('#_wl1_nbw').removeAttr("disabled","disabled");
+					$('#id_ssid5g').removeAttr("disabled","disabled");
+					$('#_wl1_channel').removeAttr("disabled","disabled");
+					$('#_closed_5g').removeAttr("disabled","disabled");
+					$('#id_wl1_security_mode').removeAttr("disabled","disabled");
+					$('#id_wl1_wpa_psk').removeAttr("disabled","disabled");
+					if(parseInt(net_mode_5g_) == 2) {
+						update_page_content('_wl1_nbw','set','0');
+						update_selected("_wl1_nbw_");
+						$('#_wl1_nbw').attr("disabled","disabled");
+						$("#_wl1_channel option[value=" + 165 + "]").prop("disabled", false);
+					} else {
+						var channel_width_5g_ = $('#_wl1_nbw').val();
+						if(parseInt(channel_width_5g_) == 0)
+							$("#_wl1_channel option[value=" + 165 + "]").prop("disabled", false);
+						else
+							$("#_wl1_channel option[value=" + 165 + "]").prop("disabled", true);
+					}
+				}
+				
+				var ssid_5g_ = $('#id_ssid5g').val();
+				var channel_5g_ = $('#_wl1_channel').val(); 
+			
+				//update_page_content("net_mode_24g","set",net_mode_24g_);
+				$('#net_mode_5g').val(net_mode_5g_);
+				update_selected("net_mode_5g");
+				update_page_content('id_ssid_5g','set',ssid_5g_);
+				update_page_content('id_wl1_nbw','set',channel_width_5g_);
+				update_page_content('id_wl1_channel','set',channel_5g_);
+			});
+			$("#_wl1_nbw").change(function(){
+				var channel_width_5g_ = $('#_wl1_nbw').val();
+				if(parseInt(channel_width_5g_)==0) {
+					$("#_wl1_channel option[value=" + 165 + "]").prop("disabled", false);
+				}else {
+					$("#_wl1_channel option[value=" + 165 + "]").prop("disabled", true);
+					update_page_content('id_wl1_channel','set','0');
+					update_page_content("_wl1_channel","set",'0');
+					update_selected("_wl1_channel_");
+				}
+				update_page_content("_wl1_nbw","set",channel_width_5g_);
+				update_page_content("id_wl1_nbw","set",channel_width_5g_);
+				update_selected("_wl1_nbw_");
+			});	
+			
+			$("#_wl1_channel").change(function(){
+				var channel_5g_ = $('#_wl1_channel').val();
+				update_page_content('id_wl1_channel','set',channel_5g_);
+				update_page_content('_wl1_channel','set',channel_5g_);
+				update_selected("_wl1_channel_");
+			});	
+			
+			$("#_wl0_channel").change(function(){
+				var channel_24g_ = $('#_wl0_channel').val();
+				update_page_content('id_wl0_channel','set',channel_24g_);
+				update_page_content('_wl0_channel','set',channel_24g_);
+				update_selected("_wl0_channel_");
+			});	
+			
+			var g_net_mode_5g_val = $("#net_mode_5g").val();
+			$("#switch_5g").click(function(){
+				var switch_5g_status = $('#switch_5g').val();
+				if (0 == switch_5g_status)
+				{
+					$('#switch_5g').val(1);
+					$("#net_mode_5g").val(g_net_mode_5g_val).change();
+					$('#table_5g').show();
+				}
+				else
+				{
+					g_net_mode_5g_val = $("#net_mode_5g").val();
+					$('#switch_5g').val(0);
+					$("#net_mode_5g").val("99").change();
+					$('#table_5g').hide();
+				}				
+			});
+			
+			var g_net_mode_24g_val = $("#net_mode_24g").val();
+			$("#switch_2g").click(function(){
+				var switch_2g_status = $('#switch_2g').val();
+				if (0 == switch_2g_status)
+				{
+					$('#switch_2g').val(1);
+					$("#net_mode_24g").val(g_net_mode_24g_val).change();
+					$('#table_2g').show();
+				}
+				else
+				{
+					g_net_mode_24g_val = $("#net_mode_24g").val();
+					$('#switch_2g').val(0);
+					$("#net_mode_24g").val("99").change();
+					$('#table_2g').hide();
+				}
+			});
+			
+			$("#_closed_5g").click(function(){
+        
+				var status_5g = update_page_content('_closed_5g','get');
+				var status_24g = update_page_content('_closed_24g','get');
+				var message_check = $("#id_check_message").text();
+				var bcast_msg_check_5g = $("#id_check_message_5g").text();
+				var result;
+
+				if (status_5g.indexOf('checked') !== -1) {
+					if (status_24g.indexOf('checked') == -1){
+						if (confirm(message_check) == false) {
+							return;
+						}
+						else{					
+							update_page_content('id_broadcast_ssid5g','set','off');
+							update_page_content('_closed_5g','clear');
+						}
+					}else{
+						if (confirm(bcast_msg_check_5g) == false) {
+							return;
+						}else{
+						    update_page_content('id_broadcast_ssid5g','set','off');
+						    update_page_content('_closed_5g','clear');
+						}
+					}
+				}
+				else{
+					update_page_content('id_broadcast_ssid5g','set','on');
+					update_page_content('_closed_5g','set');
+				}
+			});
+
+			$("#_closed_24g").click(function(){
+
+        			var status_5g = update_page_content('_closed_5g','get');
+				var status_24g = update_page_content('_closed_24g','get');
+				var message_check = $("#id_check_message").text();
+				var bcast_msg_check_24g = $("#id_check_message_24g").text();
+				var result;
+				if (status_24g.indexOf('checked') !== -1) {
+					if (status_5g.indexOf('checked') == -1){
+						if (confirm(message_check) == false) {
+								return;
+						}
+						else{					
+							update_page_content('id_broadcast_ssid24g','set','off');
+							update_page_content('_closed_24g','clear');
+						}
+					}else{
+					    if (confirm(bcast_msg_check_24g) == false) {
+							return;
+						}else{
+							update_page_content('id_broadcast_ssid24g','set','off');
+						    update_page_content('_closed_24g','clear');
+						}
+					}
+				}
+				else{
+					update_page_content('id_broadcast_ssid24g','set','on');
+					update_page_content('_closed_24g','set');
+				}
+			});
+
+			$("#id_ssid2g").change(function(){
+				var ssid_24g_ = $('#id_ssid2g').val();
+				update_page_content('id_ssid_2g','set',ssid_24g_);
+				update_page_content('id_ssid2g','set',ssid_24g_);
+			});
+			
+			$("#id_ssid5g").change(function(){
+				var ssid_5g_ = $('#id_ssid5g').val();
+				update_page_content('id_ssid_5g','set',ssid_5g_);
+				update_page_content('id_ssid5g','set',ssid_5g_);
+			});
+		});
+	</script>
+</head>
+
+<body onload="parent.location.hash='basicWireless'" class="modal-open" >
+    <form id="language_setting" name="status">
+		<input type="hidden" id="id_broadcast_ssid5g" name="broadcast_ssid5g" value="">
+		<input type="hidden" id="id_broadcast_ssid24g" name="broadcast_ssid24g" value="">
+		<input type="hidden" id="id_ssid_2g" name="ssid_24g" value="">
+		<input type="hidden" id="id_ssid_5g" name="ssid_5g" value="">
+		<input type="hidden" id="id_wl1_nbw" name="_wl1_nbw" value="">
+		<input type="hidden" id="id_wl0_nbw" name="_wl0_nbw" value="">
+		<input type="hidden" id="id_wl0_channel" name="_wl0_channel" value="">
+		<input type="hidden" id="id_wl1_channel" name="_wl1_channel" value="">
+		<input type="hidden" id="id_csrf_token_value" value="" name="csrf_token_value">
+	
+		<span style="display: none;" id="id_check_message" v-html="$t('config_wifi_filter.str_wifi_filter_message')"></span>
+		<span style="display: none;" id="id_check_message_5g" v-html="$t('config_wifi_filter.str_wifi_bcast_5g')"></span>
+		<span style="display: none;" id="id_check_message_24g" v-html="$t('config_wifi_filter.str_wifi_bcast_24g')"></span>
+        <center>
+            <div id="currentPage">basicSettings</div>
+            <div class="container content-t">
+                <div class="row content-color">
+					<!--Top Menu-->
+					<div class="container nav-fixtop">
+						<div id="mobile-bar">
+							<a class="menu-button c_page_menuButton"></a>
+							<a class="logo"></a>
+						</div>
+						<div id="header">
+							<div class="row">
+								<div class="col-md-12 col-sm-12 col-xs-12">
+									<div style="height: 10px; margin-left: 200px;">&nbsp;</div>
+									<div class="text-right" style="height: 20px; line-height: 1.3;">
+										<div class="log_in"></div><a class="Logout" href="javascript:logout(1)"><span v-html="$t('page_top_menu.str_logout')"></span></a>
+									</div>
+									<div style="height: 10px">&nbsp;</div>
+								</div>
+								<div class="col-md-12 col-sm-12 col-xs-12" style="height:15px">
+									<p class="brand-Version"><span v-html="$t('page_top_menu.str_version')"></span>:<span id="id_common_device_fw_version"></span>
+									</p>
+									<div style="height: 10px">&nbsp;</div>
+								</div>
+								<!--#exec cmd=". /sbin/update_brandlogo_hyperlink.sh"-->
+								<div class="col-md-9 col-sm-8 col-xs-6" style="height:22px">
+									<p class="brand-Name"> AX1800 Gigabit WiFi Router<span class="brand-ModelName"></span></p>
+								</div>
+								<div class="col-md-12 col-sm-12 col-xs-12">
+									<div style="height: 15px">&nbsp;</div>
+								</div>
+							</div>
+						</div>
+						<div class="row first-Menu" style="height:40px" style="display:none">
+							<div class="c_page_top_dashboard" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4" href="dh_devinfo.html">
+								<span v-html="$t('page_top_menu.str_dashboard')"></span></a>
+							</div>
+							<div class="c_page_top_configuration" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4 first-Menu-Sel" href="set_wan.html">
+								<span v-html="$t('page_top_menu.str_settings')"></span></a>
+							</div>
+							<div class="c_page_top_config_storage" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4 " href="usb_ftp_server.html">
+								<span v-html="$t('page_top_menu.str_usb_storage')"></span></a>
+							</div>
+						</div>
+					</div>
+
+					<!--Left Menu-->
+                    <div class="col-md-left" id="leftarea">
+                        <div id="leftMenu" class="left-menu">
+                            <nav class="nav navbar-default navbar-static-side" role="navigation">
+                                <div class="sidebar-collapse">
+                                    <ul class="nav__list nav metismenu" id="side-menu">
+                                        <li class="c_page_left_config_connectivity" style="display:none">
+                                            <input id="connectivity" type="radio" name="toggle" />
+                                            <label for="connectivity" class="top-menu-link ">
+                                                <span class="fa fa-angle-right left-menu-tri "></span>
+												<span v-html="$t('config_page_left_menu.str_connectivity')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_connectivity_wan" id="wan" style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_wan.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_wan')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_connectivity_config" id="configuration"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_lan.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_lan')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_connectivity_vlan" id="vlan"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_vlan.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_vlan')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_connectivity_mac" id="mac"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_mac_clone.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_mac_clone')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                        <li class="c_page_left_config_wifi" style="display:none">
+                                            <input id="wifi" type="radio" name="toggle" checked/>
+                                            <label for="wifi" class="top-menu-link">
+                                                <span class="fa fa-angle-right left-menu-tri"></span>
+                                                <span v-html="$t('config_page_left_menu.str_wifi')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_wifi_basicWireless" id="basicWireless"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected  submenu-selected"
+                                                            href="set_basic_wifi.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_wifi_basic_settings')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_wifi_guestAccess" id="guestAccess"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_guest.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_wifi_guest_network')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_wifi_wifiBeamforming" id="wifiBeamforming"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_adv_wifi.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_wifi_beamforming')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                        <li class="c_page_left_config_security" style="display:none">
+                                            <input id="security" type="radio" name="toggle" />
+                                            <label for="security" class="top-menu-link">
+                                                <span class="fa fa-angle-right left-menu-tri"></span>
+                                                <span v-html="$t('config_page_left_menu.str_security')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_security_firewall" id="firewall"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected"
+                                                            href="set_firewall.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_firewall')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_wifi_macFilter" id="macFilter"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_wifi_filter.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_wireless_mac_filter')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_security_urlFilter" id="url_filter"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_url_filter.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_url_filtering')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_ddns" id="ddns"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_ddns.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_ddns')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_DMZ" id="DMZ"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_dmz.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_dmz')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_administration_gateway" id="gateway"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_upnp.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_UPnP')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_portForwarding" id="portForwarding"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_portfwd.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_port_forwarding')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_qos" id="qos"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_qos.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_qos')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                        <li class="c_page_left_config_administration" style="display:none">
+                                            <input id="administration" type="radio" name="toggle" />
+                                            <label for="administration" class="top-menu-link">
+                                                <span class="fa fa-angle-right left-menu-tri"></span>
+                                                <span v-html="$t('config_page_left_menu.str_device_management')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_administration_admin" id="admin"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected"
+                                                            href="set_system.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_system_settings')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_password" id="password"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_password.html">
+														<span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+														<span v-html="$t('config_page_left_menu.str_device_management_login_password')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_management" id="management"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_mgmt.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_management')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_troubleshooting_diagnostics" id="ping"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_ping_test.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_ping_test')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_troubleshooting_log" id="log" style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_log.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_log')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_administration_cwmp" id="cwmp"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected " href="set_cwmp.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span>CWMP</span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_backup" id="backup"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_backup_restore.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_backup_restore')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_reset" id="reset"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_reboot_reset.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_reboot_reset')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_firmware" id="firmware"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected " href="set_firmware.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_update')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_fota" id="fota"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_fota.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_fota')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </nav>
+                        </div>
+                    </div>
+					
+					<!--Main-->
+                    <div style="overflow:auto; height:100%">
+                        <div class="col-md-right expand-transition" id="rightContent">
+                            <div class="alert alert-success" id="alertArea" style="display:none">
+                                <a class="close" onclick="javascript:hideAlert()">?</a>
+                                <h4>Success</h4>
+                                <p>Changes saved</p>
+                            </div>
+                            <!--<div class="TitleofContent" id="rightContentTitle" v-html="$t('dashboard_configuration_wifi.str_wifi_title')"></div>-->
+                       
+                            <div class="right-content">
+                                <div class="table-title" >
+									<span v-html="$t('dashboard_configuration_wifi.str_wifi_5g_titile')"></span>
+									<label class="switch"><input type="checkbox" id="switch_5g" name="switch_5g" value="0"><span class="slider"></span></input></label>                                     									
+								</div>
+                                <hr class="table-title-underline">
+                                <table class="table table-info str_wifi_table" id="table_5g">
+                                    <tbody>
+                                        <tr>
+                                            <td v-html="$t('dashboard_configuration_wifi.str_wifi_5g_mode')"></td>
+                                            <td>
+                                                <div class="selector"><span class="selectSpan">
+													<p id="id_select_net_mode_5g"></p></span>
+                                                    <select class="selectOption valid untouched pristine" id="net_mode_5g" name="net_mode_5g">
+                                                        <option id="id_5g_mode_option_1" value="17" selected="">Wireless-A/N/AC/AX</option>
+                                                        <option id="id_5g_mode_option_2" value="14">Wireless-A/N/AC </option>
+                                                        <option id="id_5g_mode_option_3" value="2">Wireless-A Only</option>
+                                                        <option id="id_5g_mode_option_4" value="11">Wireless-N Only</option>
+                                                        <option id="id_5g_mode_option_5" value="99" v-html="$t('config_wifi_wireless.str_help_desc12')" style="display:none;"></option>
+                                                    </select>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard_configuration_wifi.str_wifi_5g_ssid')"></td>
+                                            <td>
+                                                <input type="text" id="id_ssid5g" maxlength="32" value="" name="ssid_5g_" size="17">
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard_configuration_wifi.str_wifi_5g_channelwidth')"></td>
+                                            <td>
+                                                <div class="selector">
+													<span class="selectSpan"><p id="id_select_ht_mode_5g"></p></span>
+                                                    <select class="selectOption valid untouched pristine" id="_wl1_nbw" name="_wl1_nbw_">
+                                                        <option id="id_5g_width_option_1" value="1" selected="" v-html="$t('dashboard_configuration_wifi.str_wifi_5g_auto')"> Auto 20/40/80 MHz</option>
+                                                        <option id="id_5g_width_option_2" value="0">20 MHz Only</option>
+                                                        <option id="id_5g_width_option_3" value="2">40 MHz Only</option>
+                                                    </select>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard_configuration_wifi.str_wifi_5g_channel')"></td>
+                                            <td>
+                                                <div class="selector">
+													<span class="selectSpan">
+														<p id="id_p_wl1_channel"></p>
+													</span>
+                                                    <select class="selectOption valid untouched pristine" id="_wl1_channel" name="_wl1_channel_" >
+														<!--
+                                                        <option id="id_5g_channel_option_1" value="0" selected="">Auto (DFS)</option>
+                                                        <option id="id_5g_channel_option_2" value="36">36 - 5.180GHz</option>
+                                                        <option id="id_5g_channel_option_3" value="40">40 - 5.200GHz</option>
+                                                        <option id="id_5g_channel_option_4" value="44">44 - 5.220GHz</option>
+                                                        <option id="id_5g_channel_option_5" value="48">48 - 5.240GHz</option>
+                                                        <option id="id_5g_channel_option_6" value="52">52 - 5.260GHz</option>
+                                                        <option id="id_5g_channel_option_7" value="56">56 - 5.280GHz</option>
+                                                        <option id="id_5g_channel_option_8" value="60">60 - 5.300GHz</option>
+                                                        <option id="id_5g_channel_option_9" value="64">64 - 5.320GHz</option>
+                                                        <option id="id_5g_channel_option_10" value="100">100 - 5.500GHz</option>
+                                                        <option id="id_5g_channel_option_11" value="104">104 - 5.520GHz</option>
+                                                        <option id="id_5g_channel_option_12" value="108">108 - 5.540GHz</option>
+                                                        <option id="id_5g_channel_option_13" value="112">112 - 5.560GHz</option>
+                                                        <option id="id_5g_channel_option_14" value="116">116 - 5.580GHz</option>
+                                                        <option id="id_5g_channel_option_15" value="132">132 - 5.660GHz</option>
+                                                        <option id="id_5g_channel_option_16" value="136">136 - 5.680GHz</option>
+                                                        <option id="id_5g_channel_option_17" value="140">140 - 5.700GHz</option>
+                                                        <option id="id_5g_channel_option_18" value="144">144 - 5.720GHz</option>
+                                                        <option id="id_5g_channel_option_19" value="149">149 - 5.745GHz</option>
+                                                        <option id="id_5g_channel_option_20" value="153">153 - 5.765GHz</option>
+                                                        <option id="id_5g_channel_option_21" value="157">157 - 5.785GHz</option>
+                                                        <option id="id_5g_channel_option_22" value="161">161 - 5.805GHz</option>
+														-->
+                                                    </select>
+                                                </div>
+												<span v-html="$t('dashboard_configuration_wifi.str_current')"></span><span id="current_channel_5g"></span>
+                                            </td>											
+                                        </tr>
+										<tr>
+                                            <td v-html="$t('config_wifi_wireless.str_5g_security_mode')"></td>
+                                            <td>
+                                                <div class="selector">
+                                                    <span class="selectSpan">
+                                                        <p id="id_show_wl1_security_mode"></p>
+                                                    </span>
+                                                    <select class="selectOption valid untouched pristine" id="id_wl1_security_mode" name="wl1_security_mode" >
+														<option value="wpa2_wpa3_personal" selected="">WPA2/WPA3 Mixed Personal</option>
+														<option value="wpa2_personal">WPA2 Personal</option>
+                                                        <!--<option value="wpa2_enterprise">WPA2 Enterprise</option>-->
+														<option value="wpa3_personal">WPA3 Personal</option>
+                                                        <!--<option value="wpa3_enterprise">WPA3 Enterprise</option>-->
+                                                        <option value="disabled"  v-html="$t('config_wifi_wireless.str_help_desc12')"></option>
+                                                    </select>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr id="Passphrase">
+                                            <td v-html="$t('config_wifi_wireless.str_5g_security_pwd')"></td>
+                                            <td>
+                                                <input id="id_wl1_wpa_psk" type="password" size="26" name="wl1_wpa_psk" value="" maxlength="63" />
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>
+                                                <div class="checker "><span id="id_span_5g_ssid" class="SSID5GHz checked"><input type="checkbox" id="_closed_5g" name="_closed_5g" value="0"></span></div><span class="checkstd" v-html="$t('dashboard_configuration_wifi.str_wifi_5g_broadcast')"></span>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>			
+								<div class="table-title" >
+									<span v-html="$t('dashboard_configuration_wifi.str_wifi_24g_titile')"></span>
+									<label class="switch"><input type="checkbox" id="switch_2g" name="switch_2g" value="0"><span class="slider"></span></input></label>                                     									
+								</div>
+                                <hr class="table-title-underline">
+                                <table class="table table-info str_wifi_table" id="table_2g">
+                                    <tbody>
+                                        <tr>
+                                            <td v-html="$t('dashboard_configuration_wifi.str_wifi_24g_mode')"></td>
+                                            <td>
+                                                <div class="selector">
+													<span class="selectSpan"><p id="id_select_net_mode_24g"></p></span>
+                                                    <select class="selectOption valid untouched pristine" id="net_mode_24g" name="net_mode_24g">
+                                                        <option value="16" selected="">Wireless-B/G/N/AX</option>
+                                                        <option value="9">Wireless-B/G/N</option>
+														<option value="0">Wireless-B/G</option>
+                                                        <option value="1">Wireless-B Only</option>
+                                                        <option value="4">Wireless-G Only</option>
+                                                        <option value="6">Wireless-N Only</option>
+                                                        <option value="99"  v-html="$t('config_wifi_wireless.str_help_desc12')" style="display:none;"></option>
+                                                    </select>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard_configuration_wifi.str_wifi_24g_ssid')"></td>
+                                            <td>
+                                                <input type="text" id="id_ssid2g" maxlength="32" value="" name="ssid_24g_" size="17">
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard_configuration_wifi.str_wifi_24g_channelwidth')"></td>
+                                            <td>
+                                                <div class="selector"><span class="selectSpan"><p  id="id_select_ht_mode_24g"></p></span>
+                                                    <select class="selectOption valid untouched pristine" id="_wl0_nbw" name="_wl0_nbw_">
+                                                        <option value="1" selected="" v-html="$t('dashboard_configuration_wifi.str_wifi_24g_auto')">Auto 20/40 MHz</option>
+                                                        <option value="0">20 MHz Only</option>
+                                                    </select>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard_configuration_wifi.str_wifi_24g_channel')"></td>
+                                            <td>
+                                                <div class="selector">
+													<span class="selectSpan"><p id="id_p_wl0_channel"></p></span>
+                                                    <select class="selectOption valid untouched pristine" id="_wl0_channel" name="_wl0_channel_">
+                                                        <option value="0" v-html="$t('block_page.str_combo_auto')"></option>
+                                                        <option value="1">1 - 2.412GHZ</option>
+                                                        <option value="2">2 - 2.417GHZ</option>
+                                                        <option value="3">3 - 2.422GHZ</option>
+                                                        <option value="4">4 - 2.427GHZ</option>
+                                                        <option value="5">5 - 2.432GHZ</option>
+                                                        <option value="6">6 - 2.437GHZ</option>
+                                                        <option value="7">7 - 2.442GHZ</option>
+                                                        <option value="8">8 - 2.447GHZ</option>
+                                                        <option value="9">9 - 2.452GHZ</option>
+                                                        <option value="10">10 - 2.457GHZ</option>
+                                                        <option value="11">11 - 2.462GHZ</option>
+                                                    </select>
+                                                </div>
+												<span v-html="$t('dashboard_configuration_wifi.str_current')"></span><span id="current_channel_2g"></span>
+                                            </td>											
+                                        </tr>
+										<tr>
+                                            <td v-html="$t('config_wifi_wireless.str_2g_security_mode')"></td>
+                                            <td>
+                                                <div class="selector"><span class="selectSpan"><p id="id_show_wl0_security_mode"></p></span>
+                                                    <select class="selectOption valid untouched pristine" id="id_wl0_security_mode" name="wl0_security_mode">
+														<option value="wpa2_wpa3_personal" selected="">WPA2/WPA3 Mixed Personal</option>
+														<option value="wpa2_personal">WPA2 Personal</option>
+                                                        <!--<option value="wpa2_enterprise">WPA2 Enterprise</option>-->
+														<option value="wpa3_personal">WPA3 Personal</option>
+                                                        <!--<option value="wpa3_enterprise">WPA3 Enterprise</option>-->
+                                                        <option value="disabled" v-html="$t('config_wifi_wireless.str_help_desc12')"></option>
+                                                    </select>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr id="trPassphrase">
+                                            <td v-html="$t('config_wifi_wireless.str_2g_security_pwd')"></td>
+                                            <td>
+                                                <input id="id_wl0_wpa_psk" type="password" size="26" name="wl0_wpa_psk" value="" maxlength="63" />
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>
+                                                <div class="checker "><span id="id_span_24g_ssid" class="SSID2GHz checked"><input type="checkbox" id="_closed_24g" name="_closed_24g" value="0"></span></div><span class="checkstd" v-html="$t('dashboard_configuration_wifi.str_wifi_24g_broadcast')"></span>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <div class="form-actions">
+                                    <!--
+                                    <button class="btn btn-primary " id="btnSave" type="button" name="" onclick="loader(this.value)" v-html="$t('dashboard_configuration_wifi.str_wifi_btn_save')"></button>
+					  -->
+					  <button class="btn btn-primary " id="btnSave" type="button" name=""  v-html="$t('common_btn_list.btn_str_save')"></button>
+					  
+                                    <button class="btncancel " id="btnCancel" type="button" name="" v-html="$t('common_btn_list.btn_str_cancel')"></button>
+                                </div>
+                                <br><br><br><!--<br><br><br><br><br><br><br>-->
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+				
+				<!-- Loading Modal -->
+                <div id="loader" style="display: none;">
+                    <div class="modal" role="diglog" _v-f353fd1c="">
+                        <div class="modal-dialog modal-sm">
+                            <div class="modal-content">
+                                <div class="loadingImg" _v-f353fd1c="">
+                                    <div class="row">
+                                        <div class="col-md-12">
+                                            <div class="v-spinner">
+                                                <div class="v-clip" style="height: 35px; width: 35px; border-width: 2px; border-style: solid; border-color: rgb(0, 104, 217) rgb(0, 104, 217) transparent; border-radius: 100%; background: transparent !important;">&nbsp;</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-12">
+                                            <p>
+                                               <span v-html="$t('common_str_list.str_wait')"></span>...
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+               
+            </div>
+        </center>
+    </form>
+</body>
+
+</html>

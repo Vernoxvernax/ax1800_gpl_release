@@ -1,0 +1,12 @@
+diff -aurN orig/upnpglobalvars.h new/upnpglobalvars.h
+--- orig/upnpglobalvars.h	2021-07-08 14:00:02.153388180 +0800
++++ new/upnpglobalvars.h	2021-07-08 13:59:39.061388054 +0800
+@@ -71,7 +71,7 @@
+ extern char uuidvalue_wan[];	/* uuid of WAN Device */
+ extern char uuidvalue_wcd[];	/* uuid of WAN Connection Device */
+ 
+-#define SERIALNUMBER_MAX_LEN (10)
++#define SERIALNUMBER_MAX_LEN (16)
+ extern char serialnumber[];
+ 
+ #define MODELNUMBER_MAX_LEN (48)

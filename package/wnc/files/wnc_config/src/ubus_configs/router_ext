@@ -1,0 +1,9 @@
+config firmware 'firmware'
+	option fw_version '0.0.01'
+	option fw_build '031214'
+	option fw_date 'MAR 12, 2021'
+
+config system 'system'
+	option op_mode 'router'
+	option default '1'
+

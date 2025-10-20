@@ -1,0 +1,5 @@
+config parental_ctrl 'global'
+	option pc_enabled 'no'
+	option count '0'
+
+

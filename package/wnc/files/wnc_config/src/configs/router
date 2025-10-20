@@ -1,0 +1,22 @@
+config firmware 'firmware'
+	option fw_version '1.1.0'
+	option fw_build '541617'
+	option fw_date '2025-06-17'
+#	from 202101
+
+config info 'info'
+	option name 'Magenta'
+	option url ''
+	option language 'en'
+	option model '5G Box Outdoor - inside'
+	option default 'yes'
+
+config refresh 'refresh'
+	option enabled 'no'
+
+config backup 'backup'
+	option dirty '0'
+
+config system 'system'
+	option op_mode 'router'
+

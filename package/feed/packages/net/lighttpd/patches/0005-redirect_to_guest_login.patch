@@ -1,0 +1,217 @@
+diff -aurN orig/response.c new/response.c
+--- orig/src/response.c	2021-12-06 16:27:16.335625103 +0800
++++ new/src/response.c	2021-12-06 17:00:44.903636110 +0800
+@@ -22,6 +22,205 @@
+ #include <stdlib.h>
+ #include <string.h>
+ #include <time.h>
++#include <stdio.h>
++
++#define WEB_DBG 0
++#if (WEB_DBG == 1)
++#define LOGFILE "/dev/console"
++#else
++#define LOGFILE "/dev/null"
++#endif
++#define DBG_MSG(fmt, arg...)    do {    FILE *log_fp = fopen(LOGFILE, "w+"); \
++        if(log_fp == NULL) break;\
++        fprintf(log_fp, "%s:%s:%d:" fmt "\n", __FILE__, __func__, __LINE__, ##arg); \
++        fclose(log_fp); \
++} while(0)
++
++#define GN_LOGIN_PAGE "/guest_login.html"
++#define USER_LOGIN_FILE "/tmp/login_user"
++typedef struct _web_guest{
++    char *url;
++    size_t len;
++}WEB_GW;
++WEB_GW guest_white_list[] = {
++    {"/assets/",              strlen("/assets/")},
++    {"/img/",                 strlen("/img/")},
++    {"/js/",                  strlen("/js/")},
++    {"/css/",                 strlen("/css/")},
++    {"/cgi-bin/portal.cgi",   strlen("/cgi-bin/portal.cgi")},
++    {GN_LOGIN_PAGE,           strlen(GN_LOGIN_PAGE)},
++    {NULL, 0}
++};
++
++static int ucibuf_get(const char * key, char * buf, int len)
++{
++    char cmd[256];
++    FILE *fp = NULL;
++    if(!key || !buf || !len)
++        return -1;
++
++    snprintf(cmd, sizeof(cmd), "uci get %s", key);
++    if(!(fp = popen(cmd, "r"))){
++        DBG_MSG("cmd(%s) failed!", cmd);
++        return -1;
++    }
++
++    memset(buf, 0, len);
++    if (NULL != fgets(buf, len, fp)){
++        if(buf[strlen(buf)-1] == '\n')
++            buf[strlen(buf)-1] = '\0';
++    }
++
++    pclose(fp);
++    return 0;
++}
++
++static int calc_network(const char *ip_addr, char *netmask, char *network, int len)
++{
++    if(!ip_addr || !netmask || !network) return -1;
++
++    int ret = -1;
++    char buf[16];
++    char cmd[128];
++    FILE *fp = NULL;
++
++    memset(cmd, 0, sizeof(cmd));
++    snprintf(cmd, sizeof(cmd), "ipcalc.sh %s %s | grep NETWORK | cut -d \'=\' -f 2", ip_addr, netmask);
++    if(!(fp = popen(cmd, "r"))){
++        DBG_MSG("cmd(%s) failed!", cmd);
++        return -1;
++    }
++
++    memset(buf, 0, sizeof(buf));
++    if(fgets(buf, sizeof(buf), fp)){
++        if(strcmp(buf, "0.0.0.0")){
++            DBG_MSG("ip:%s, netmask:%s, network:%s",ip_addr, netmask, buf);
++            memset(network, 0, len);
++            strncpy(network, buf, len);
++            ret = 0;
++        }
++    }
++
++    pclose(fp);
++    return ret;
++}
++
++static int is_guest_domain(const char *remote_addr)
++{
++    if(!remote_addr) return -1;
++
++    int ret = -1;
++    char guest_addr[16],  guest_mask[16], guest_network[16];
++    char remote_network[16];
++
++    ucibuf_get("network.guest.ipaddr", guest_addr, sizeof(guest_addr));
++    ucibuf_get("network.guest.netmask", guest_mask, sizeof(guest_mask));
++    ret = calc_network(remote_addr, guest_mask, remote_network, sizeof(remote_network));
++    if(-1 == ret)
++        goto end;
++
++    ret = calc_network(guest_addr, guest_mask, guest_network, sizeof(guest_network));
++    if(-1 == ret)
++        goto end;
++
++    if(!strcmp(remote_network, guest_network)){
++        DBG_MSG("remote ip and guest ip are the same network!");
++        ret = 0;
++    }else{
++        ret = -1;
++    }
++
++end:
++    return ret;
++}
++
++/* sessionid=4320f447117f4ea2bdcfd5f9a9ff81c0 */
++static int clean_client_cookie(const char *cli_cookie)
++{
++    if(!cli_cookie) return -1;
++
++    char *pch = NULL;
++    char tmp[64];
++    char cmd[128];
++    FILE *pp = NULL;
++
++    memset(tmp, 0, sizeof(tmp));
++    strncpy(tmp, cli_cookie, (sizeof(tmp)-1));
++    if(NULL == (pch = strchr(tmp,'=')))
++        return -1;
++
++    snprintf(cmd , sizeof(cmd), "rm -f %s/%s", USER_LOGIN_FILE, (pch+1));
++    if(NULL == (pp = popen(cmd, "r")))
++        return -1;
++
++    DBG_MSG("del client cookie :%s", (pch+1));
++    pclose(pp);
++    return 0;
++}
++
++static int check_guest_req_url(const char *req_uri)
++{
++    if(!req_uri) return -1;
++
++    int ret = -1, i = 0;
++    WEB_GW *web = guest_white_list;
++    while((web+i)->url != NULL){
++        if(!strncmp(req_uri, (web+i)->url, (web+i)->len)){
++            ret = 0;
++            break;
++        }
++        i++;
++    }
++
++    return ret;
++}
++
++static void guest_login_check(connection *con)
++{
++    if(!con || !con->request.uri || !con->dst_addr_buf || !con->uri.path)
++        goto end;
++
++    const char *remote_ip = NULL;
++    char *path = NULL;
++    data_string *ds = NULL;
++
++    /*
++        1. check "remote ip" is within guest network domain(if not goto end)
++        2. check "url path" and to see if the url is invaild request, need to redirect to guest login page
++    */
++    if(buffer_string_is_empty(con->dst_addr_buf))
++        goto end;
++    remote_ip = con->dst_addr_buf->ptr;
++    DBG_MSG("remote_ip:%s", remote_ip);
++    if (-1 == is_guest_domain(remote_ip))
++        goto end;
++
++    if(buffer_string_is_empty(con->request.uri))
++        goto end;
++   
++    if(buffer_string_is_empty(con->uri.path))
++        goto end;
++    path = con->uri.path->ptr;
++    DBG_MSG("path:%s", path);
++
++    /* handle logout to clean user login cookie */
++    if(NULL != (ds = (data_string *)array_get_element(con->request.headers, "Cookie"))){
++        DBG_MSG("client cookie is:%s", ds->value->ptr);
++        clean_client_cookie(ds->value->ptr);
++    }
++
++    /* check guest white list and handle the response for HTTP 302 redirect */
++    if(-1 == check_guest_req_url(path)){
++        buffer_copy_string_len(con->request.uri, GN_LOGIN_PAGE, strlen(GN_LOGIN_PAGE));
++        buffer_copy_string_len(con->uri.path, GN_LOGIN_PAGE, strlen(GN_LOGIN_PAGE));
++        http_header_response_set(con, HTTP_HEADER_LOCATION, CONST_STR_LEN("Location"), CONST_STR_LEN(GN_LOGIN_PAGE));
++        con->http_status = 302;
++    }
++
++end:
++    return;
++}
++
+ 
+ __attribute_cold__
+ static int http_response_omit_header(connection *con, const data_string * const ds) {
+@@ -428,6 +627,7 @@
+ 			}
+ 		}
+ 
++		guest_login_check(con);
+ 		con->conditional_is_valid[COMP_SERVER_SOCKET] = 1;       /* SERVERsocket */
+ 		con->conditional_is_valid[COMP_HTTP_SCHEME] = 1;         /* Scheme:      */
+ 		con->conditional_is_valid[COMP_HTTP_HOST] = 1;           /* Host:        */

@@ -1,0 +1,10 @@
+config total 'summary'
+	option user_count '0'
+	option disk_count '0'
+	option verification '0'
+
+config ftp_configure 'ftp'
+	option server_name ''
+	option disk_uuid ''
+	option port '21'
+	option enable '0'

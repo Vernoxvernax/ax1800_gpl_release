@@ -1,0 +1,16 @@
+Index: exfat-nofuse-2018-04-17-01c30ad5/exfat_blkdev.c
+===================================================================
+--- exfat-nofuse-2018-04-17-01c30ad5.orig/exfat_blkdev.c	2018-04-17 03:54:49.000000000 +0800
++++ exfat-nofuse-2018-04-17-01c30ad5/exfat_blkdev.c	2022-01-10 10:27:36.649332077 +0800
+@@ -119,6 +119,11 @@
+ 
+ 	if (*bh)
+ 		return FFS_SUCCESS;
++#if 1 //__WNC__, if not get bh, just consider it as eject because user may unplug directly.
++	else {
++		p_fs->dev_ejected = 1;
++	}
++#endif
+ 
+ 	WARN(!p_fs->dev_ejected,
+ 		"[EXFAT] No bh, device seems wrong or to be ejected.\n");

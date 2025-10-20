@@ -1,0 +1,17 @@
+diff -Naur orig/pppd/ipv6cp.c new/pppd/ipv6cp.c
+--- orig/pppd/ipv6cp.c	2021-05-13 11:36:44.299713697 +0800
++++ new/pppd/ipv6cp.c	2021-05-13 11:37:40.967714008 +0800
+@@ -1124,11 +1124,12 @@
+ 		wo->opt_remote = 1;
+ 	}
+     }
+-
++#if 0
+     if (demand && (eui64_iszero(wo->ourid) || eui64_iszero(wo->hisid))) {
+ 	option_error("local/remote LL address required for demand-dialling\n");
+ 	exit(EXIT_OPTION_ERROR);
+     }
++#endif
+ }
+ 
+ 

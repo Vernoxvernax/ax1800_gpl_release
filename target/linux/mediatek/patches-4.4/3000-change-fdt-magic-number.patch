@@ -1,0 +1,66 @@
+diff -Naur orig/arch/arm/boot/compressed/head.S new/arch/arm/boot/compressed/head.S
+--- orig/arch/arm/boot/compressed/head.S	2021-05-10 15:33:42.809118714 +0800
++++ new/arch/arm/boot/compressed/head.S	2021-05-10 15:35:31.025120464 +0800
+@@ -278,9 +278,9 @@
+ 
+ 		ldr	lr, [r6, #0]
+ #ifndef __ARMEB__
+-		ldr	r1, =0xedfe0dd0		@ sig is 0xd00dfeed big endian
++		ldr	r1, =0xedfe0dd0		@ sig is 0xdaadfeed big endian
+ #else
+-		ldr	r1, =0xd00dfeed
++		ldr	r1, =0xdaadfeed
+ #endif
+ 		cmp	lr, r1
+ 		bne	dtb_check_done		@ not found
+diff -Naur orig/arch/arm/kernel/head-common.S new/arch/arm/kernel/head-common.S
+--- orig/arch/arm/kernel/head-common.S	2021-05-10 15:34:27.005119429 +0800
++++ new/arch/arm/kernel/head-common.S	2021-05-10 15:35:53.789120832 +0800
+@@ -17,9 +17,9 @@
+ #define ATAG_CORE_SIZE_EMPTY ((2*4) >> 2)
+ 
+ #ifdef CONFIG_CPU_BIG_ENDIAN
+-#define OF_DT_MAGIC 0xd00dfeed
++#define OF_DT_MAGIC 0xdaadfeed
+ #else
+-#define OF_DT_MAGIC 0xedfe0dd0 /* 0xd00dfeed in big-endian */
++#define OF_DT_MAGIC 0xedfe0dd0 /* 0xdaadfeed in big-endian */
+ #endif
+ 
+ /*
+diff -Naur orig/include/linux/of_fdt.h new/include/linux/of_fdt.h
+--- orig/include/linux/of_fdt.h	2021-05-10 15:31:06.181116181 +0800
++++ new/include/linux/of_fdt.h	2021-05-10 15:36:10.605121104 +0800
+@@ -16,7 +16,7 @@
+ #include <linux/init.h>
+ 
+ /* Definitions used by the flattened device tree */
+-#define OF_DT_HEADER		0xd00dfeed	/* marker */
++#define OF_DT_HEADER		0xdaadfeed	/* marker */
+ 
+ #ifndef __ASSEMBLY__
+ 
+diff -Naur orig/scripts/dtc/dtx_diff new/scripts/dtc/dtx_diff
+--- orig/scripts/dtc/dtx_diff	2021-05-10 15:32:55.189117944 +0800
++++ new/scripts/dtc/dtx_diff	2021-05-10 15:36:23.341121310 +0800
+@@ -98,7 +98,7 @@
+ 	elif [ -f "${dtx}" ] && [ -r "${dtx}" ] ; then
+ 
+ 		magic=`hexdump -n 4 -e '/1 "%02x"' ${dtx}`
+-		if [ "${magic}" = "d00dfeed" ] ; then
++		if [ "${magic}" = "daadfeed" ] ; then
+ 
+ 			# -----  input is FDT (binary blob)
+ 
+diff -Naur orig/scripts/dtc/libfdt/fdt.h new/scripts/dtc/libfdt/fdt.h
+--- orig/scripts/dtc/libfdt/fdt.h	2021-05-10 15:32:13.253117265 +0800
++++ new/scripts/dtc/libfdt/fdt.h	2021-05-10 15:36:48.405121716 +0800
+@@ -92,7 +92,7 @@
+ 
+ #endif /* !__ASSEMBLY */
+ 
+-#define FDT_MAGIC	0xd00dfeed	/* 4: version, 4: total size */
++#define FDT_MAGIC	0xdaadfeed	/* 4: version, 4: total size */
+ #define FDT_TAGSIZE	sizeof(fdt32_t)
+ 
+ #define FDT_BEGIN_NODE	0x1		/* Start node: full name */

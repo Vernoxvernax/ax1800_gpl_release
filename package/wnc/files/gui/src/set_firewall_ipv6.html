@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <title>IPv6 Firewall</title>
+    <meta http-equiv="expires" content="0">
+    <meta http-equiv="cache-control" content="no-cache">
+    <meta http-equiv="pragma" content="no-cache">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<!--css-->
+    <link rel="stylesheet" href="./css/bootstrap.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/style.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/app.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/pages.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+	<!--jquery-->
+    <script src="js/jquery-3.6.0.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<!--source code-->
+    <script type="text/javascript" src="./assets/respond.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    
+    <script language="javascript" type="text/javascript" src="./assets/custom.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<!--fix IE browser issue-->
+	<script src="js/polyfill.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <!--add language library part for html -->
+    <script src="js/vue.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <script src="js/vue-i18n.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <!--change the language for the layout-->
+	<script src="js/const_languages.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script src="js/gui_common_api.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <script src="js/dynamic_change_languages.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script>
+		var target_index = -1;
+		var database;
+		
+		function get_success_callback(resp, status, xhr) {	
+			//should update the gui each data from here
+			console.log(resp);
+			database = resp;
+			var count = parseInt(resp.Information.count, 10);
+			for(var i = 0; i<count; i++){
+				update_page_content('list_tbody','set',resp.Information.entry[i]);
+			}
+			update_page_content('id_hidden_entry_number','set',resp.Information.count);
+			
+			var edit_str = language_app.$t('common_btn_list.btn_str_edit');
+			$(".cl_edit_name").text(edit_str);
+			
+			var remove_str = language_app.$t('common_btn_list.btn_str_remove');
+			$(".cl_remve_name").text(remove_str);
+			
+			
+			mount_check_event();
+			
+			// Save config check			
+			$('#list_init').data('serialize',$('#list_tbody :input').serialize());
+			//console.log("###### Init "+$('#list_tbody :input').serialize());						
+		}
+		
+		function set_success_callback(resp, status, xhr) {	
+			//only reload page
+			console.log(resp);
+			location.reload();
+		}
+		
+		function mount_check_event(){	
+			mount_check_function_strlen('ipv6_from0',1,5,"0",language_app.$t('dashboard_consec_singleport.str_singleportforwarding_alert_input_data_required'));
+			mount_check_function_int('ipv6_from0',0,65535,"0",language_app.$t('dashboard_consec_singleport.str_singleportforwarding_alert_port'));
+			mount_check_function_strlen('ipv6_to0',1,5,"0",language_app.$t('dashboard_consec_singleport.str_singleportforwarding_alert_input_data_required'));
+			mount_check_function_int('ipv6_to0',0,65535,"0",language_app.$t('dashboard_consec_singleport.str_singleportforwarding_alert_port'));
+		}		
+		
+		function mapping_protocol(input_proto_select)
+		{
+			var output_proto_hidden;
+			if(input_proto_select == 'TCP/UDP')
+				output_proto_hidden = "tcp/udp";
+			else if(input_proto_select == 'TCP')
+				output_proto_hidden = "tcp";
+			else
+				output_proto_hidden = "udp";
+			
+			return output_proto_hidden;
+		}
+		
+		function cleanup() {
+			update_page_content('ipv6_desc','set','');
+			update_page_content('ipv6_addr','set','0:0:0:0:0:0:0:0');
+			update_page_content('ipv6_pro0','set','tcp');
+			update_page_content('ipv6_from0','set','');
+			update_page_content('ipv6_to0','set','');
+			update_page_content('ipv6_pro1','set','tcp');
+			update_page_content('ipv6_from1','set','');
+			update_page_content('ipv6_to1','set','');
+			update_selected("ipv6_pro0");
+			update_selected("ipv6_pro1")
+		}
+		
+		function DelRow(v) {
+			//delete the current data
+			$('#port'+v).remove();
+			$("#id_hidden_entry_number").val(parseInt($("#id_hidden_entry_number").val()) - 1);
+			
+			var count_index = 0;
+			//change each id,name, button behavior for the table
+			$('table > #list_tbody  > tr').each(function(index, tr) {
+			   $(this).attr("id","port"+count_index);
+			   $(this).attr("onclick","EditRow("+count_index+")");
+			   $(this).find('td').each (function(index,td) {				
+					switch (index) {
+						case 0:
+							$(this).attr("id","ipv6_desc"+count_index);
+							$(this).find('input').attr("name","ipv6_desc"+count_index);
+							$(this).find('input').attr("id","ipv6_desc"+count_index+"_btn");
+							break;
+							
+						case 1:
+							$(this).attr("id","ipv6_addr"+count_index);
+							$(this).find('input').attr("name","ipv6_addr"+count_index);
+							$(this).find('input').attr("id","ipv6_addr"+count_index+"_btn");
+							break;
+						
+						
+						case 2:												
+							$(this).find('span:eq(0)').attr("id","ipv6_pro0"+count_index);
+							$(this).find('input:eq(0)').attr("name","ipv6_pro0"+count_index);
+							$(this).find('input:eq(0)').attr("id","ipv6_pro0"+count_index+"_btn");
+
+							$(this).find('span:eq(1)').attr("id","ipv6_from0"+count_index);
+							$(this).find('input:eq(1)').attr("name","ipv6_from0"+count_index);
+							$(this).find('input:eq(1)').attr("id","ipv6_from0"+count_index+"_btn");
+							
+							$(this).find('span:eq(2)').attr("id","ipv6_to0"+count_index);
+							$(this).find('input:eq(2)').attr("name","ipv6_to0"+count_index);
+							$(this).find('input:eq(2)').attr("id","ipv6_to0"+count_index+"_btn");
+							
+							$(this).find('span:eq(3)').attr("id","ipv6_pro1"+count_index);
+							$(this).find('input:eq(3)').attr("name","ipv6_pro1"+count_index);
+							$(this).find('input:eq(3)').attr("id","ipv6_pro1"+count_index+"_btn");
+
+							$(this).find('span:eq(4)').attr("id","ipv6_from1"+count_index);
+							$(this).find('input:eq(4)').attr("name","ipv6_from1"+count_index);
+							$(this).find('input:eq(4)').attr("id","ipv6_from1"+count_index+"_btn");
+							
+							$(this).find('span:eq(5)').attr("id","ipv6_to1"+count_index);
+							$(this).find('input:eq(5)').attr("name","ipv6_to1"+count_index);
+							$(this).find('input:eq(5)').attr("id","ipv6_to1"+count_index+"_btn");
+							
+							
+							break;
+							
+						case 3:
+							$(this).find('button:eq(0)').attr("onclick","EditRow("+count_index+")");							
+							$(this).find('button:eq(1)').attr("onclick","DelRow("+count_index+")");
+							break;
+						
+						case 4:
+						default:
+							break;
+					}
+				});
+				count_index++;
+			});
+		}
+		
+		function EditRow(v) {
+			target_index = v;
+			
+			var ipv6_desc = $('#ipv6_desc'+v).text();
+			var ipv6_addr = $('#ipv6_addr'+v).text();											
+			var ipv6_protocol0 = $('#ipv6_pro0'+v).text();
+			var ipv6_from0 = $('#ipv6_from0'+v).text();
+			var ipv6_to0 = $('#ipv6_to0'+v).text();				
+			var ipv6_protocol1 = $('#ipv6_pro1'+v).text();
+			var ipv6_from1 = $('#ipv6_from1'+v).text();
+			var ipv6_to1 = $('#ipv6_to1'+v).text();
+			var change_ipv6_pro0_content = mapping_protocol(ipv6_protocol0);
+			var change_ipv6_pro1_content = mapping_protocol(ipv6_protocol1);
+			
+			update_page_content('ipv6_desc','set',ipv6_desc);
+			update_page_content('ipv6_addr','set',ipv6_addr);
+			update_page_content('ipv6_pro0','set',change_ipv6_pro0_content);
+			update_selected("ipv6_pro0");
+			update_page_content('ipv6_from0','set',ipv6_from0);
+			update_page_content('ipv6_to0','set',ipv6_to0);
+
+			if (ipv6_protocol1.length == 0) {
+				update_page_content('ipv6_pro1','set','tcp');
+				update_page_content('ipv6_from1','set','');
+				update_page_content('ipv6_to1','set','');	
+			} else {
+				update_page_content('ipv6_pro1','set',change_ipv6_pro1_content);
+				update_page_content('ipv6_from1','set',ipv6_from1);
+				update_page_content('ipv6_to1','set',ipv6_to1);		
+			}
+			update_selected("ipv6_pro1");
+		}
+	
+		function gen_table_entry(input_name,input_ipv6_addr,input_ipv6_pro0,input_ipv6_from0,input_ipv6_to0,input_ipv6_pro1,input_ipv6_from1,input_ipv6_to1){
+			var remove_str = language_app.$t('common_btn_list.btn_str_remove');
+			var edit_str = language_app.$t('common_btn_list.btn_str_edit');
+			var tr_start,td1,td2,td3,td4,tr_end;
+			var static_rowCount = $('#list_tbody tr').length;
+			var change_ipv6_pro0_content = mapping_protocol(input_ipv6_pro0);
+			var change_ipv6_pro1_content = mapping_protocol(input_ipv6_pro1);
+			
+			tr_start =  '<tr id="port'+static_rowCount+'"'+' class="blue-bg">';
+			td1 = '<td id="ipv6_desc'+static_rowCount+'">'+input_name+'<input type="hidden"'+' id=ipv6_desc'+static_rowCount+'_btn'+' name="ipv6_desc'+static_rowCount+'" value="'+input_name+'"></td>';
+			td2 = '<td id="ipv6_addr'+static_rowCount+'">'+input_ipv6_addr+'<input type="hidden"'+' id=ipv6_addr'+static_rowCount+'_btn'+' name="ipv6_addr'+static_rowCount+'" value="'+input_ipv6_addr+'"></td>';
+			if(input_ipv6_from1.length == 0)
+				td3 = '<td id="allow'+static_rowCount+'"><span id="ipv6_pro0'+static_rowCount+'">'+input_ipv6_pro0+'</span><span id="colon0'+static_rowCount+'">:&nbsp;</span><span id="ipv6_from0'+static_rowCount+'">'+input_ipv6_from0+'</span><span id="tilde0'+static_rowCount+'">~</span><span id="ipv6_to0'+static_rowCount+'">'+input_ipv6_to0+'</span><input type="hidden" '+'id=ipv6_pro0'+static_rowCount+'_btn'+' name="ipv6_pro0'+static_rowCount+'" value="'+change_ipv6_pro0_content+'"><input type="hidden" '+'id=ipv6_from0'+static_rowCount+'_btn'+' name="ipv6_from0'+static_rowCount+'" value="'+input_ipv6_from0+'"><input type="hidden"'+' id=ipv6_to0'+static_rowCount+'_btn'+' name="ipv6_to0'+static_rowCount+'" value="'+input_ipv6_to0+'"></td>';
+			else
+				td3 = '<td id="allow'+static_rowCount+'"><span id="ipv6_pro0'+static_rowCount+'">'+input_ipv6_pro0+'</span><span id="colon0'+static_rowCount+'">:&nbsp;</span><span id="ipv6_from0'+static_rowCount+'">'+input_ipv6_from0+'</span><span id="tilde0'+static_rowCount+'">~</span><span id="ipv6_to0'+static_rowCount+'">'+input_ipv6_to0+'</span><input type="hidden" '+'id=ipv6_pro0'+static_rowCount+'_btn'+' name="ipv6_pro0'+static_rowCount+'" value="'+change_ipv6_pro0_content+'"><input type="hidden" '+'id=ipv6_from0'+static_rowCount+'_btn'+' name="ipv6_from0'+static_rowCount+'" value="'+input_ipv6_from0+'"><input type="hidden"'+' id=ipv6_to0'+static_rowCount+'_btn'+' name="ipv6_to0'+static_rowCount+'" value="'+input_ipv6_to0+'"><span id="br'+static_rowCount+'"><br></span><span id="ipv6_pro1'+static_rowCount+'">'+input_ipv6_pro1+'</span><span id="colon1'+static_rowCount+'">:&nbsp;</span><span id="ipv6_from1'+static_rowCount+'">'+input_ipv6_from1+'</span><span id="tilde1'+static_rowCount+'">~</span><span id="ipv6_to1'+static_rowCount+'">'+input_ipv6_to1+'</span><input type="hidden" '+'id=ipv6_pro1'+static_rowCount+'_btn'+' name="ipv6_pro1'+static_rowCount+'" value="'+change_ipv6_pro1_content+'"><input type="hidden" '+'id=ipv6_from1'+static_rowCount+'_btn'+' name="ipv6_from1'+static_rowCount+'" value="'+input_ipv6_from1+'"><input type="hidden"'+' id=ipv6_to1'+static_rowCount+'_btn'+' name="ipv6_to1'+static_rowCount+'" value="'+input_ipv6_to1+'"></td>';
+			td4 = '<td><button type="button" onclick="EditRow('+static_rowCount+')" class="cl_remve_name btn btn-danger">'+edit_str+'</button>&nbsp;&nbsp;<button type="button" onclick="DelRow('+static_rowCount+')" class="cl_remve_name btn btn-danger">'+remove_str+'</button></td>';
+			tr_end = '</tr>'
+			var entry = tr_start+td1+td2+td3+td4+tr_end;
+			return entry;			
+		}
+		
+		function check_changed()
+		{
+			if($('#list_tbody :input').serialize()==$('#list_init').data('serialize')){
+				alert(language_app.$t('block_page.str_config_nochange'));
+				console.log("Form not changed");
+				return 1;
+			}
+			else{
+				console.log("Form changed");
+				return 0;
+			}
+		}		
+
+		$(function() {
+			common_get_data("get",get_success_callback);
+		
+			//mount event on those button
+			$("#btnSave").click(function(){
+				if(check_changed() == 0){
+					var form_data = make_jsondata_from_form('language_setting','set');
+					console.log(form_data);
+					common_set_data(form_data,set_success_callback);
+					$("#loader").show();
+				}
+			});	
+			$("#id_apply_btn").click(function(){		
+				var ipv6_desc = update_page_content('ipv6_desc','get');
+				var ipv6_addr = update_page_content('ipv6_addr','get');											
+				var ipv6_pro0 = update_page_content('ipv6_pro0','get');
+				var ipv6_from0 = update_page_content('ipv6_from0','get');
+				var ipv6_to0 = update_page_content('ipv6_to0','get');				
+				var ipv6_pro1 = update_page_content('ipv6_pro1','get');
+				var ipv6_from1 = update_page_content('ipv6_from1','get');
+				var ipv6_to1 = update_page_content('ipv6_to1','get');
+				var entry_data;				
+				var count = $("#id_hidden_entry_number").val();				
+				var index;
+				
+				if (parseInt(count) == 15) {
+					alert(language_app.$t('dashboard_consec_ipv6.str_ipv6_firewall_alert_max'));
+					return;
+				}
+					
+				if(target_index == -1)
+					index = count;
+				else
+					index = target_index;
+							
+				if(check_number(parseInt(update_page_content("ipv6_from0","get")),0,65535)==true){
+					alert(language_app.$t('dashboard_consec_singleport.str_singleportforwarding_alert_port'));
+					return;
+				}
+				
+				if(check_number(parseInt(update_page_content("ipv6_to0","get")),0,65535)==true){
+					alert(language_app.$t('dashboard_consec_singleport.str_singleportforwarding_alert_port'));
+					return;
+				}
+				
+				if(parseInt(ipv6_from0) > parseInt(ipv6_to0)) {
+					alert(language_app.$t('dashboard_consec_portforwarding.str_portforwarding_alert_start_greater_end_alert'));
+					return;
+				}
+				
+				if ((ipv6_from1.length != 0 && ipv6_to1.length == 0) || (ipv6_from1.length == 0 && ipv6_to1.length != 0)) {
+					alert(language_app.$t('dashboard_consec_singleport.str_singleportforwarding_alert_input_data_required'));
+					return;
+				}
+				
+				if (ipv6_from1.length != 0 && ipv6_to1.length != 0) {
+					if(check_number(parseInt(update_page_content("ipv6_from1","get")),0,65535)==true){
+						alert(language_app.$t('dashboard_consec_singleport.str_singleportforwarding_alert_port'));
+						return;
+					}
+					
+					if(check_number(parseInt(update_page_content("ipv6_to1","get")),0,65535)==true){
+						alert(language_app.$t('dashboard_consec_singleport.str_singleportforwarding_alert_port'));
+						return;
+					}
+					
+					if(parseInt(ipv6_from1) > parseInt(ipv6_to1)) {
+						alert(language_app.$t('dashboard_consec_portforwarding.str_portforwarding_alert_start_greater_end_alert'));
+						return;
+					}
+				}
+				
+				if(target_index == -1){
+					//create new entry
+					entry_data = gen_table_entry(ipv6_desc,ipv6_addr,ipv6_pro0,ipv6_from0,ipv6_to0,ipv6_pro1,ipv6_from1,ipv6_to1);
+					update_page_content('list_tbody','set',entry_data);
+					$("#id_hidden_entry_number").val(parseInt($("#id_hidden_entry_number").val()) + 1);
+					
+					$(".cl_remve_name").click(function(e) {
+						//solve the editr tr click and remove button click, double do behavior.
+						e.preventDefault();
+						e.stopPropagation();
+					});
+				} else {
+					var td_name_id,old_data;
+					
+					td_name_id = combine_id_with_jquery("ipv6_desc"+target_index);
+					old_data = $(td_name_id).text();
+					$(td_name_id).html($(td_name_id).html().replace(old_data, ipv6_desc));
+					update_page_content("ipv6_desc"+target_index+"_btn",'set',ipv6_desc);
+					
+					td_name_id = combine_id_with_jquery("ipv6_addr"+target_index);
+					old_data = $(td_name_id).text();
+					$(td_name_id).html($(td_name_id).html().replace(old_data, ipv6_addr));
+					update_page_content("ipv6_addr"+target_index+"_btn",'set',ipv6_addr);
+					
+					td_name_id = combine_id_with_jquery("ipv6_pro0"+target_index);
+					old_data = $(td_name_id).text();
+					$(td_name_id).html($(td_name_id).html().replace(old_data, ipv6_pro0));
+					update_page_content("ipv6_pro0"+target_index+"_btn",'set',ipv6_pro0);
+					
+					td_name_id = combine_id_with_jquery("ipv6_from0"+target_index);
+					old_data = $(td_name_id).text();
+					$(td_name_id).html($(td_name_id).html().replace(old_data, ipv6_from0));
+					update_page_content("ipv6_from0"+target_index+"_btn",'set',ipv6_from0);
+					
+					td_name_id = combine_id_with_jquery("ipv6_to0"+target_index);
+					old_data = $(td_name_id).text();
+					$(td_name_id).html($(td_name_id).html().replace(old_data, ipv6_to0));
+					update_page_content("ipv6_to0"+target_index+"_btn",'set',ipv6_to0);
+					
+					//to check whether add <br>
+					td_name_id = combine_id_with_jquery("ipv6_from1"+target_index);
+					old_data = $(td_name_id).text();
+					
+					$("span").remove("#ipv6_pro1"+target_index);
+					$("span").remove("#colon1"+target_index);
+					$("span").remove("#ipv6_from1"+target_index);
+					$("span").remove("#tilde1"+target_index);
+					$("span").remove("#ipv6_to1"+target_index);
+					$("span").remove("#br"+target_index);
+					
+					
+					
+					if(ipv6_from1.length != 0) {
+						var change_ipv6_pro1_content = mapping_protocol(ipv6_pro1);
+						//if(old_data.length == 0 && ipv6_from1.length != 0)
+							$("#allow"+target_index).append('<span id="br'+target_index+'"><br></span>');
+							
+						$("#allow"+target_index).append('<span id="ipv6_pro1'+target_index+'">'+ipv6_pro1+'</span>');
+						$("#allow"+target_index).append('<span id="colon1'+target_index+'">:&nbsp;</span>');
+						$("#allow"+target_index).append('<span id="ipv6_from1'+target_index+'">'+ipv6_from1+'</span>')
+						$("#allow"+target_index).append('<span id="tilde1'+target_index+'">~</span>');
+						$("#allow"+target_index).append('<span id="ipv6_to1'+target_index+'">'+ipv6_to1+'</span>')
+						$("#allow"+target_index).append('<input type="hidden" '+'id=ipv6_pro1'+target_index+'_btn'+' name="ipv6_pro1'+target_index+'" value="'+change_ipv6_pro1_content+'">');
+						$("#allow"+target_index).append('<input type="hidden"'+' id=ipv6_from1'+target_index+'_btn'+' name="ipv6_from1'+target_index+'" value="'+ipv6_from1+'">');
+						$("#allow"+target_index).append('<input type="hidden"'+' id=ipv6_to1'+target_index+'_btn'+' name="ipv6_to1'+target_index+'" value="'+ipv6_to1+'">');
+
+					}
+					target_index = -1;
+				}	
+				
+				cleanup();		
+			});	
+			
+			$("#ipv6_pro0").change(function(){
+				var protocol = $("#ipv6_pro0").val();
+				$('#ipv6_pro0').val(protocol);
+				update_selected("ipv6_pro0");
+			});
+			
+			$("#ipv6_pro1").change(function(){
+				var protocol = $("#ipv6_pro1").val();
+				$('#ipv6_pro1').val(protocol);
+				update_selected("ipv6_pro1");
+			});
+
+			$("#btnCancel1").click(function(){
+				$('#ipv6_desc').val('');
+				$('#ipv6_addr').val('0:0:0:0:0:0:0:0');
+				$('#ipv6_pro0').val('tcp');
+				$('#ipv6_from0').val('');
+				$('#ipv6_to0').val('');
+				$('#ipv6_pro1').val('tcp');
+				$('#ipv6_from1').val('');
+				$('#ipv6_to1').val('');
+				update_selected("ipv6_pro0");
+				update_selected("ipv6_pro1");
+
+			});	
+			
+		});
+	</script>
+</head>
+
+<body onload="parent.location.hash='ipv6Firewall'" class="modal-open">
+    <form id="language_setting" name="status">
+		<input type="hidden" id="id_hidden_entry_number" name="count" value="0">
+		<input type="hidden" id="id_csrf_token_value" value="" name="csrf_token_value">
+		
+        <center>
+            <div id="currentPage">ipv6Firewall</div>
+            <div class="container content-t">
+                <div class="row content-color">
+					<!--Top Menu-->
+					<div class="container nav-fixtop">
+						<div id="mobile-bar">
+							<a class="menu-button c_page_menuButton"></a>
+							<a class="logo"></a>
+						</div>
+						<div id="header">
+							<div class="row">
+								<div class="col-md-12 col-sm-12 col-xs-12">
+									<div style="height: 10px; margin-left: 200px;">&nbsp;</div>
+									<div class="text-right" style="height: 20px; line-height: 1.3;">
+										<div class="log_in"></div><a class="Logout" href="javascript:logout(1)"><span v-html="$t('page_top_menu.str_logout')"></span></a>
+									</div>
+									<div style="height: 10px">&nbsp;</div>
+								</div>
+								<div class="col-md-12 col-sm-12 col-xs-12" style="height:15px">
+									<p class="brand-Version"><span v-html="$t('page_top_menu.str_version')"></span>:<span id="id_common_device_fw_version"></span>
+									</p>
+									<div style="height: 10px">&nbsp;</div>
+								</div>
+								<!--#exec cmd=". /sbin/update_brandlogo_hyperlink.sh"-->
+								<div class="col-md-9 col-sm-8 col-xs-6" style="height:22px">
+									<p class="brand-Name"> AX1800 Gigabit WiFi Router<span class="brand-ModelName"></span></p>
+								</div>
+								<div class="col-md-12 col-sm-12 col-xs-12">
+									<div style="height: 15px">&nbsp;</div>
+								</div>
+							</div>
+						</div>
+						<div class="row first-Menu" style="height:40px" style="display:none">
+							<div class="c_page_top_dashboard" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4" href="dh_devinfo.html">
+								<span v-html="$t('page_top_menu.str_dashboard')"></span></a>
+							</div>
+							<div class="c_page_top_configuration" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4 first-Menu-Sel" href="set_wan.html">
+								<span v-html="$t('page_top_menu.str_settings')"></span></a>
+							</div>
+							<div class="c_page_top_config_storage" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4 " href="usb_ftp_server.html">
+								<span v-html="$t('page_top_menu.str_usb_storage')"></span></a>
+							</div>
+						</div>
+					</div>
+
+					<!--Left Menu-->
+                    <div class="col-md-left" id="leftarea">
+                        <div id="leftMenu" class="left-menu">
+                            <nav class="nav navbar-default navbar-static-side" role="navigation">
+                                <div class="sidebar-collapse">
+                                    <ul class="nav__list nav metismenu" id="side-menu">
+                                        <li class="c_page_left_config_connectivity" style="display:none">
+                                            <input id="connectivity" type="radio" name="toggle" />
+                                            <label for="connectivity" class="top-menu-link ">
+                                                <span class="fa fa-angle-right left-menu-tri "></span>
+												<span v-html="$t('config_page_left_menu.str_connectivity')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_connectivity_wan" id="wan" style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_wan.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_wan')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_connectivity_config" id="configuration"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_lan.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_lan')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_connectivity_vlan" id="vlan"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_vlan.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_vlan')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_connectivity_mac" id="mac"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_mac_clone.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_mac_clone')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                        <li class="c_page_left_config_wifi" style="display:none">
+                                            <input id="wifi" type="radio" name="toggle" />
+                                            <label for="wifi" class="top-menu-link">
+                                                <span class="fa fa-angle-right left-menu-tri"></span>
+                                                <span v-html="$t('config_page_left_menu.str_wifi')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_wifi_basicWireless" id="basicWireless"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected"
+                                                            href="set_basic_wifi.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_wifi_basic_settings')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_wifi_guestAccess" id="guestAccess"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_guest.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_wifi_guest_network')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_wifi_wifiBeamforming" id="wifiBeamforming"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_adv_wifi.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_wifi_beamforming')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                        <li class="c_page_left_config_security" style="display:none">
+                                            <input id="security" type="radio" name="toggle" checked/>
+                                            <label for="security" class="top-menu-link">
+                                                <span class="fa fa-angle-right left-menu-tri"></span>
+                                                <span v-html="$t('config_page_left_menu.str_security')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_security_firewall" id="firewall"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected"
+                                                            href="set_firewall.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_firewall')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_security_ipv6Firewall" id="ipv6Firewall"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected submenu-selected" href="set_firewall_ipv6.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span
+                                                                v-html="$t('config_page_left_menu.str_security_ipv6_firewall')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_wifi_macFilter" id="macFilter"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_wifi_filter.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_wireless_mac_filter')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_security_urlFilter" id="url_filter"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_url_filter.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_url_filtering')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_ddns" id="ddns"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_ddns.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_ddns')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_DMZ" id="DMZ"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_dmz.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_dmz')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_administration_gateway" id="gateway"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_upnp.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_UPnP')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_portForwarding" id="portForwarding"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_portfwd.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_port_forwarding')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_qos" id="qos"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_qos.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_qos')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_security_vpn" id="vpn"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_vpn.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_vpn')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                        <li class="c_page_left_config_administration" style="display:none">
+                                            <input id="administration" type="radio" name="toggle" />
+                                            <label for="administration" class="top-menu-link">
+                                                <span class="fa fa-angle-right left-menu-tri"></span>
+                                                <span v-html="$t('config_page_left_menu.str_device_management')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_administration_admin" id="admin"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected"
+                                                            href="set_system.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_system_settings')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_password" id="password"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_password.html">
+														<span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+														<span v-html="$t('config_page_left_menu.str_device_management_login_password')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_management" id="management"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_mgmt.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_management')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_troubleshooting_diagnostics" id="ping"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_ping_test.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_ping_test')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_troubleshooting_log" id="log" style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_log.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_log')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_backup" id="backup"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_backup_restore.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_backup_restore')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_reset" id="reset"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_reboot_reset.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_reboot_reset')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_firmware" id="firmware"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected " href="set_firmware.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_update')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </nav>
+                        </div>
+                    </div>
+					
+					<!--Main-->
+                    <div style="overflow:auto; height:100%">
+                        <div class="col-md-right expand-transition" id="rightContent">
+                            <div class="right-content">
+								<div class="table-title" v-html="$t('config_page_left_menu.str_security_ipv6_firewall')"></div>
+                                <hr class="table-title-underline">
+                                <table class="table table-info ipv6_setting_table">
+                                    <tbody>
+                                        <tr>
+                                            <td v-html="$t('dashboard_consec_ipv6.str_ipv6_firewall_desc')"></td>
+                                            <td>
+                                                <input type="text" id="ipv6_desc" maxlength="63" size="20" name="ipv6_desc" value="" style="width: 300px;">
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard_consec_ipv6.str_ipv6_firewall_addr')"></td>
+                                            <td>
+                                                <input type="text" id="ipv6_addr" maxlength="63" size="20" name="ipv6_addr" value="0:0:0:0:0:0:0:0" style="width: 300px;">
+                                                <!-- <script>draw_button("javascript:Viewtbl()", ipv6firewall.ipv6clitbl, 'ipv6_clitbl')</script> -->
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard_consec_ipv6.str_ipv6_firewall_allow')"></td>
+                                            <td>
+                                                <div class="selector ipv6_allow"><span class="selectSpan"><p>TCP</p></span>
+                                                    <!--<select class="selectOption valid untouched pristine" id="ipv6_pro0" name="ipv6_pro0" onchange=";update_selected(this.name)">-->
+													<select class="selectOption valid untouched pristine" id="ipv6_pro0" name="ipv6_pro0">
+                                                        <option value="tcp" selected="">TCP</option>
+                                                        <option value="udp">UDP</option>
+                                                        <option value="tcp/udp">TCP/UDP</option>
+                                                    </select>
+                                                </div>
+                                                <input type="text" id="ipv6_from0" maxlength="5" size="5" name="ipv6_from0" value="">
+                                                <span class="ipv6_to">to</span>
+                                                <input type="text" id="ipv6_to0" maxlength="5" size="5" name="ipv6_to0" value="">
+                                                <span class="ipv6_option"></span>
+                                             </td>
+                                        </tr>
+                                        <tr>
+                                             <td>&nbsp;</td>
+                                             <td>
+                                                <div class="selector ipv6_allow"><span class="selectSpan"><p>TCP</p></span>
+                                                    <!--<select class="selectOption valid untouched pristine" id="ipv6_pro1" name="ipv6_pro1" onchange=";update_selected(this.name)">-->
+													<select class="selectOption valid untouched pristine" id="ipv6_pro1" name="ipv6_pro1">
+                                                        <option value="tcp" selected="">TCP</option>
+                                                        <option value="udp">UDP</option>
+                                                        <option value="tcp/udp">TCP/UDP</option>
+                                                    </select>
+                                                </div>
+                                                <input type="text" id="ipv6_from1" maxlength="5" size="5" name="ipv6_from1" value="">
+                                                <span class="ipv6_to">to</span>
+                                                <input type="text" id="ipv6_to1" maxlength="5" size="5" name="ipv6_to1" value="" >&nbsp;
+												<span class="ipv6_option" v-html="$t('dashboard_consec_ipv6.str_ipv6_firewall_option')"></span>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>&nbsp;</td>
+                                            <td>
+                                                <button id="id_apply_btn" class="btn " type="button" name="apply" v-html="$t('common_btn_list.btn_str_apply')"></button>
+                                                
+                                                <button class="btncancel " id="btnCancel1" type="button" name="cancel" v-html="$t('common_btn_list.btn_str_cancel')"></button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <div class="TitleofContent" v-html="$t('dashboard_consec_ipv6.str_ipv6_firewall_subtitle')"></div>
+                                <br>
+                                <!-- <div class="table-responsive"></div> -->
+                                <div class="table-box-warpper table-responsive">
+                                    <table class="table table-info-bg table-bordered ipv6_fw_table">
+                                        <thead>
+                                            <tr>
+                                                <th v-html="$t('dashboard_consec_ipv6.str_ipv6_firewall_sub_des')"></th>
+                                                <th v-html="$t('dashboard_consec_ipv6.str_ipv6_firewall_sub_addr')"></th>
+                                                <th v-html="$t('dashboard_consec_ipv6.str_ipv6_firewall_sub_allow')"></th>
+                                                <th>&nbsp;</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="list_tbody">
+										<!--
+											<tr>
+												<td>example des</td>
+												<td>ipv6 address</td>
+												<td>tcp</td>
+											</tr>
+										-->
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="form-actions">
+                                    <button class="btn btn-primary " id="btnSave" type="button" name="save" v-html="$t('common_btn_list.btn_str_save')"></button>
+                                    <button class="btncancel " id="btnCancel" type="button" name="" onclick="document.location.reload(true)" v-html="$t('common_btn_list.btn_str_cancel')"></button>
+                                </div>
+                                <br><br><br><!--<br><br><br><br>-->
+                            </div>
+                            <!-- END CONTENT -->
+                        </div>
+                    </div>
+                </div>
+				
+				<!-- Loading Modal -->
+                <div id="loader" style="display: none;">
+                    <div class="modal" role="diglog" _v-f353fd1c="">
+                        <div class="modal-dialog modal-sm">
+                            <div class="modal-content">
+                                <div class="loadingImg" _v-f353fd1c="">
+                                    <div class="row">
+                                        <div class="col-md-12">
+                                            <div class="v-spinner">
+                                                <div class="v-clip" style="height: 35px; width: 35px; border-width: 2px; border-style: solid; border-color: rgb(0, 104, 217) rgb(0, 104, 217) transparent; border-radius: 100%; background: transparent !important;">&nbsp;</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-12">
+                                            <p>
+                                               <span v-html="$t('common_str_list.str_wait')"></span>...
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>              
+            </div>
+        </center>
+    </form>
+</body>
+
+<!--  Save config check -->
+<form id="list_init" name="init_status">
+</form>
+
+</html>

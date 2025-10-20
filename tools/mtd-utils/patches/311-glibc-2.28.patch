@@ -1,0 +1,20 @@
+--- a/include/common.h
++++ b/include/common.h
+@@ -27,6 +27,7 @@
+ #include <fcntl.h>
+ #include <errno.h>
+ #include <inttypes.h>
++#include <sys/sysmacros.h>
+ #include "version.h"
+ 
+ #ifndef PROGRAM_NAME
+--- a/rbtree.h
++++ b/rbtree.h
+@@ -95,6 +95,7 @@
+ #define	_LINUX_RBTREE_H
+ 
+ #include <stddef.h>
++#include <sys/sysmacros.h>
+ 
+ struct rb_node
+ {

@@ -1,0 +1,83 @@
+diff -Naur orig/arch/arm64/boot/dts/mediatek/mt7622-mt7531-ax1800.dts new/arch/arm64/boot/dts/mediatek/mt7622-mt7531-ax1800.dts
+--- orig/arch/arm64/boot/dts/mediatek/mt7622-mt7531-ax1800.dts	2021-03-10 16:52:15.567009740 +0800
++++ new/arch/arm64/boot/dts/mediatek/mt7622-mt7531-ax1800.dts	2021-03-10 16:53:05.267010543 +0800
+@@ -27,27 +27,6 @@
+ 			    androidboot.hardware=mt7622 swiotlb=512 \
+ 			    rootfstype=squashfs";
+ 	};
+-
+-	mmc_fixed_1v8_io: fixedregulator@0 {
+-		compatible = "regulator-fixed";
+-		regulator-name = "mmc_io";
+-		regulator-min-microvolt = <1800000>;
+-		regulator-max-microvolt = <1800000>;
+-		regulator-always-on;
+-	};
+-
+-	mmc_fixed_3v3_power: fixedregulator@1 {
+-		compatible = "regulator-fixed";
+-		regulator-name = "mmc_power";
+-		regulator-min-microvolt = <3300000>;
+-		regulator-max-microvolt = <3300000>;
+-		regulator-always-on;
+-	};
+-
+-	memory {
+-		reg = <0 0x40000000 0 0x3F000000>;
+-	};
+-
+ 	gpio-keys {
+ 		compatible = "gpio-keys";
+ 		#address-cells = <1>;
+@@ -57,12 +36,14 @@
+ 			label = "reset";
+ 			gpios = <&pio 96 1>;
+ 			linux,code = <KEY_RESTART>;
++			debounce-interval = <60>;
+ 		};
+ 
+ 		wps {
+ 			label = "wps";
+ 			gpios = <&pio 102 1>;
+ 			linux,code = <KEY_WPS_BUTTON>;
++			debounce-interval = <60>;
+ 		};
+ 	};
+ 
+@@ -72,6 +53,27 @@
+ 		#address-cells = <1>;
+ 		#size-cells = <0>;
+ 	};
++
++	mmc_fixed_1v8_io: fixedregulator@0 {
++		compatible = "regulator-fixed";
++		regulator-name = "mmc_io";
++		regulator-min-microvolt = <1800000>;
++		regulator-max-microvolt = <1800000>;
++		regulator-always-on;
++	};
++
++	mmc_fixed_3v3_power: fixedregulator@1 {
++		compatible = "regulator-fixed";
++		regulator-name = "mmc_power";
++		regulator-min-microvolt = <3300000>;
++		regulator-max-microvolt = <3300000>;
++		regulator-always-on;
++	};
++
++	memory {
++		reg = <0 0x40000000 0 0x3F000000>;
++	};
++
+ };
+ 
+ &auxadc {
+@@ -430,7 +432,7 @@
+ 			       <MT7622_PIN_93_RTS4_N__FUNC_ANTSEL2>,
+ 			       <MT7622_PIN_94_CTS4_N__FUNC_GPIO94>,
+ 			       <MT7622_PIN_95_PWM1__FUNC_ANTSEL4>,
+-			       <MT7622_PIN_96_PWM2__FUNC_ANTSEL5>,
++			       <MT7622_PIN_96_PWM2__FUNC_GPIO96>,
+ 			       <MT7622_PIN_97_PWM3__FUNC_ANTSEL6>,
+ 			       <MT7622_PIN_98_PWM4__FUNC_ANTSEL7>,
+ 			       <MT7622_PIN_99_PWM5__FUNC_ANTSEL8>,

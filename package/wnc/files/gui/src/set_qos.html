@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <title>QoS</title>
+    <meta http-equiv="expires" content="0">
+    <meta http-equiv="cache-control" content="no-cache">
+    <meta http-equiv="pragma" content="no-cache">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<!--css-->
+    <link rel="stylesheet" href="./css/bootstrap.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/style.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/app.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/pages.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+	<!--jquery-->
+	<script src="js/jquery-3.6.0.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<!--source code-->
+    <script type="text/javascript" src="./assets/respond.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    
+    <script language="javascript" type="text/javascript" src="./assets/custom.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<!--fix IE browser issue-->
+	<script src="js/polyfill.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <!--add language library part for html -->
+    <script src="js/vue.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <script src="js/vue-i18n.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <!--change the language for the layout-->
+	<script src="js/const_languages.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script src="js/gui_common_api.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <script src="js/dynamic_change_languages.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script>
+		var gui_database;
+		var id_qos_editor_table = [
+			"Priority","id_Add","id_AppName","id_MAC"
+		];
+		
+		var id_qos_bandwidth_table = [
+			"id_manual_rate"
+		];
+		
+		function disable_bandwidth_editor_setting()
+		{
+			for(i=0; i<id_qos_bandwidth_table.length; i++){
+				var id = combine_id_with_jquery(id_qos_bandwidth_table[i]);
+				$(id).attr("disabled", "disabled");
+			}
+		}
+		
+		function enable_bandwidth_editor_setting()
+		{
+			for(i=0; i<id_qos_bandwidth_table.length; i++){
+				var id = combine_id_with_jquery(id_qos_bandwidth_table[i]);
+				$(id).removeAttr("disabled", "disabled");
+			}
+		}
+		
+		//most select 
+		function disable_select_setting()
+		{
+			for(i=0; i<id_qos_select_table.length; i++){
+				var id = combine_id_with_jquery(id_qos_select_table[i]);
+				$(id).addClass('disabled');
+			}
+		}
+		
+		function enable_select_setting()
+		{
+			for(i=0; i<id_qos_select_table.length; i++){
+				var id = combine_id_with_jquery(id_qos_select_table[i]);
+				$(id).removeClass('disabled');
+			}
+		}
+		
+		//most input 
+		function disable_editor_setting()
+		{
+			for(i=0; i<id_qos_editor_table.length; i++){
+				var id = combine_id_with_jquery(id_qos_editor_table[i]);
+				$(id).attr("disabled", "disabled");
+			}
+		}
+		
+		function enable_editor_setting()
+		{
+			for(i=0; i<id_qos_editor_table.length; i++){
+				var id = combine_id_with_jquery(id_qos_editor_table[i]);
+				$(id).removeAttr("disabled", "disabled");
+			}
+		}
+		
+		function init_success_callback(resp, status, xhr) {	
+			console.log(resp);
+			
+			//update the qos global setting
+			update_page_content('id_hidden_QoS','set',resp.Information.hidden_QoS);
+			update_page_content('id_hidden_manual_rate','set',resp.Information.hidden_manual_rate);
+			
+			if(resp.Information.hidden_QoS == "on"){	//enable
+				update_page_content('_QoS', 'set');
+				enable_editor_setting();
+				enable_bandwidth_editor_setting();
+			}
+			else{
+				update_page_content('_QoS', 'clear');	//disable
+				disable_editor_setting();
+				disable_bandwidth_editor_setting();
+			}
+			
+			update_page_content('id_manual_rate', 'set',resp.Information.hidden_manual_rate);
+		
+			//update the table entry
+			var count = parseInt(resp.Information.hidden_qos_entry, 10);
+			for(var i = 0; i<count; i++){
+				update_page_content('tabSummary','set',resp.Information.entry[i]);
+			}
+			update_page_content('id_hidden_qos_entry','set',resp.Information.hidden_qos_entry);
+
+			
+			var remove_str = language_app.$t('common_btn_list.btn_str_remove');  
+			$(".c_s_rename").text(remove_str);
+			
+			update_save_check_form();	
+			$('#list_init').data('serialize',$('#list_init').serialize());
+			//console.log("###### Init "+$('#list_init').serialize());	
+			$('#list_table_init').data('serialize',$('#tabSummary :input').serialize());
+			//console.log("###### Table init "+$('#tabSummary :input').serialize());			
+		}
+		
+		function set_success_callback(resp, status, xhr) {	
+			//only reload page
+			console.log(resp);
+			location.reload();
+		}
+		
+		function qos_prior_mapping_table_str(input_prior){
+			var qos_pri_mapping_table=[
+	                  {value:"2",		str_value:"High"},
+					  {value:"1",		str_value:"Normal"},
+					  {value:"0",		str_value:"Low"}
+					  ];
+			var key_str = "";
+			for (var i = 0; i < qos_pri_mapping_table.length; i++) {
+				if (input_prior == qos_pri_mapping_table[i].value) {
+					key_str = qos_pri_mapping_table[i].str_value;
+					break;
+				}
+			}
+			
+			return key_str;
+		}
+		
+		function gen_qos_table_entry(input_index,input_name,prior,client_mac_address){
+			var prior_str = qos_prior_mapping_table_str(prior);
+			var button_string = language_app.$t('common_btn_list.btn_str_remove');   
+			var tr_start =  '<tr>';
+			//var td1 = '<td>'+prior_str+'<input type="hidden" '+'id="id_qos_app_prior_'+input_index+'" '+'name="qos_app_prior_'+input_index+'" '+'value="'+prior+'" '+'></td>';
+			var td1 = '<td>'+input_name+'<input type="hidden" '+'id="id_qos_app_name_'+input_index+'" '+'name="qos_app_name_'+input_index+'" '+'value="'+input_name+'" '+'></td>';
+			var td2 = '<td>'+prior_str+'<input type="hidden" '+'id="id_qos_app_prior_'+input_index+'" '+'name="qos_app_prior_'+input_index+'" '+'value="'+prior+'" '+'></td>';
+			var td3 = '<td>'+client_mac_address+'<input type="hidden" '+'id="id_qos_app_client_mac_'+input_index+'" '+'name="qos_app_client_mac_'+input_index+'" '+'value="'+client_mac_address+'" '+'></td>';
+			var td4 = '<td><button type="button" name="remove_'+input_index+'"' + ' class="btn c_s_rename">'+ button_string +'</button></td>';			
+			var tr_end =  '</tr>';
+			var entry = tr_start+td1+td2+td3+td4+tr_end;
+			$("#id_hidden_qos_entry").val(parseInt($("#id_hidden_qos_entry").val()) + 1);
+			return entry;
+		}
+		
+		function check_mac_table_constraints(input_name, input_mac)
+		{
+			var check_result = true;
+			$('#id_outer_tabSummary > #tabSummary  > tr').each(function(index, tr) {
+				var tr_prior;
+				$(this).find('td').each (function(index,td) {
+					switch (index) {
+						case 0:
+							$(this).find('input').each(function() {
+								if(this.value.toUpperCase()==input_name.toUpperCase()){
+									error_code = 1;
+									check_result = false;
+								}
+							});
+							break;
+					
+						case 1:
+							$(this).find('input').each(function() {
+								tr_prior = $(this).val().trim();
+							});
+							break;
+
+						case 2:
+							//get data
+							var tr_macdata = $(this).find("input[name*='qos_app_client_mac']").val();
+							if(tr_macdata.toUpperCase() == input_mac.toUpperCase()){
+								error_code = 3;
+								check_result = false;
+							}
+							break;
+
+						default:
+							break;
+					}
+				});
+			});
+			
+			if(check_result == false){
+				if(error_code == 1)
+					alert(language_app.$t('dashboard_consec_qos.str_alert_message1'));
+				else if(error_code == 3)
+					alert(language_app.$t('block_page.str_qos_mac_used_alert'));
+				else
+					;
+			}
+			
+			return check_result;
+		}
+		
+		function check_table_constraints(input_name,input_src_port1,input_dst_port1,input_protocol1,input_src_port2,input_dst_port2,input_protocol2,input_src_port3,input_dst_port3,input_protocol3, input_prior)
+		{
+			var tr_port_table = [];
+			var check_result = true;
+			
+			$('#id_outer_tabSummary > #tabSummary  > tr').each(function(index, tr) {
+				var tr_prior;
+				
+				$(this).find('td').each (function(index,td) {
+					switch (index) {
+						case 0:
+							$(this).find('input').each(function() {
+								if(this.value.toUpperCase()==input_name.toUpperCase()){
+									error_code = 1;
+									check_result = false;
+								}
+							});
+							break;
+							
+						case 1:
+							$(this).find('input').each(function() {
+								tr_prior = $(this).val().trim();
+							});
+							break;
+							
+						default:
+							break;
+					}
+				});
+			});
+					
+			if(check_result == false){
+				if(error_code == 1)
+					alert(language_app.$t('dashboard_consec_qos.str_alert_message1'));
+				else if(error_code == 2)
+					alert(language_app.$t('dashboard_consec_qos.str_alert_message2'));
+				else
+					;
+			}
+			
+			return check_result;
+		}
+		
+		function mount_alert_message()
+		{	
+			mount_check_function_str("id_AppName","","the input name is invalid, please input ascii characters");
+		}
+		
+		function check_requirement_save()
+		{
+			var qos_status = update_page_content("id_hidden_QoS","get");
+			if(qos_status == "on"){
+				var rate_value = update_page_content("id_manual_rate","get");
+				
+				if(parseInt(rate_value)<1000 || parseInt(rate_value)>1000000){
+					alert(language_app.$t('dashboard_consec_qos.str_alert_message4'));
+					return false;
+				}
+				
+				var entry_count = parseInt(update_page_content("id_hidden_qos_entry","get"));
+				if(entry_count<0 ){
+					alert(language_app.$t('dashboard_consec_qos.str_alert_message10'));
+					return false;
+				}
+			}
+			return true;
+		}
+
+		function update_save_check_form() {	
+			update_page_content('C_id_hidden_QoS','set',update_page_content('id_hidden_QoS','get'));
+			update_page_content('C_id_hidden_manual_rate','set',update_page_content('id_hidden_manual_rate','get'));
+		}
+		
+		function check_changed()
+		{
+			update_save_check_form();
+			//console.log("#### check_changed : now config "+$('#list_init').serialize());
+			//console.log("#### check_changed : now table  "+$('#tabSummary :input').serialize());
+			
+			if( ($('#list_init').serialize()==$('#list_init').data('serialize')) 
+				&& ($('#tabSummary :input').serialize()==$('#list_table_init').data('serialize')) ){
+				alert(language_app.$t('block_page.str_config_nochange'));
+				console.log("Form not changed");
+				return 1;
+			}
+			else{
+				console.log("Form changed");
+				return 0;
+			}
+		}		
+		
+		$(function() {
+			common_get_data("get",init_success_callback);
+			
+			$("#_QoS").click(function () {
+                var status = update_page_content('_QoS', 'get');
+                if (status.indexOf('checked') !== -1) {
+					update_page_content('_QoS', 'clear');
+					update_page_content('id_hidden_QoS', 'set','off');
+					disable_editor_setting();
+					disable_bandwidth_editor_setting();
+                } 
+				else {
+					update_page_content('_QoS', 'set');
+					update_page_content('id_hidden_QoS', 'set','on');
+					enable_editor_setting();
+					enable_bandwidth_editor_setting();
+                }
+            });
+			
+			$("#id_manual_rate").change(function () {
+				check_function_int('id_manual_rate',1000,1000000,1000000,language_app.$t('dashboard_consec_qos.str_alert_message4'));
+				update_page_content('id_hidden_manual_rate', 'set',update_page_content('id_manual_rate','get'));
+            });
+			
+			$("#Priority").change(function () {
+				update_page_content('id_p_Priority', 'set',update_page_content('Priority','get'));
+            });
+			
+			$("#id_Add").click(function () {
+				var app_name = update_page_content('id_AppName', 'get');
+				var app_priority = update_page_content('Priority', 'get','value');
+				var client_mac = update_page_content('id_MAC','get');
+				var qos_entry_count = update_page_content('id_hidden_qos_entry', 'get');
+				var broadcast_mac_address = "FF:FF:FF:FF:FF:FF";
+				
+				//common input check 
+				if(parseInt(qos_entry_count) >=15){
+					alert(language_app.$t('dashboard_consec_qos.str_alert_message5'));
+					return false;
+				}
+				
+				if (app_name === "") {
+					alert(language_app.$t('dashboard_consec_qos.str_alert_message6'));
+					return false;
+				}	
+					
+				if(client_mac=="00:00:00:00:00:00" || client_mac.length==0){
+					alert(language_app.$t('config_conn_mac.str_mac_alert_empty'));
+					return false;
+				}
+					
+				if(client_mac.toUpperCase() == broadcast_mac_address){
+					alert(language_app.$t('config_conn_mac.str_mac_alert_broadcast'));
+					return false;
+				}
+				var mac_binary = "";
+				var input_mac_split_result = client_mac.split(":");
+				for(var i=0; i<input_mac_split_result.length; i++)
+					mac_binary += hex2bin(input_mac_split_result[i]);
+
+				if(mac_binary[7]==1){
+					alert(language_app.$t('config_conn_mac.str_mac_alert_multicast'));
+					return false;
+				}
+				var table_check_result =  check_mac_table_constraints(app_name,client_mac);
+				if(table_check_result == false)
+					return false;
+				
+				//add the entry
+				var entry_data = gen_qos_table_entry(qos_entry_count,app_name,app_priority,client_mac);			
+				update_page_content('tabSummary','set',entry_data);
+					
+				//reset the gui data for port
+				update_page_content('id_AppName', 'set',"");
+				//reset the gui data for mac
+				update_page_content('id_MAC', 'set',"00:00:00:00:00:00");
+				//reset common data 
+				update_page_content('Priority','set',"1")
+				update_page_content('id_p_Priority', 'set',update_page_content('Priority','get'));
+				
+            });
+			
+			
+			$("#tabSummary").on("click", ".c_s_rename", function() {
+				//remove button for each entry
+				var entry = $(this).closest("tr");
+				entry.remove();   
+				
+				//update the count
+				$("#id_hidden_qos_entry").val(parseInt($("#id_hidden_qos_entry").val()) - 1);
+				
+				//change each id,name for the table
+				var count_index = 0;
+				$('#id_outer_tabSummary > #tabSummary  > tr').each(function(index, tr) {
+				   $(this).find('td').each (function(index,td) {
+						switch (index) {
+							case 0:
+								$(this).find('input').attr("name","qos_app_name_"+count_index);
+								$(this).find('input').attr("id","id_qos_app_name_"+count_index);
+								break;
+								
+							case 1:
+								$(this).find('input').attr("name","qos_app_prior_"+count_index);
+								$(this).find('input').attr("id","id_qos_app_prior_"+count_index);
+								break;
+							
+							case 2:
+								$(this).find("input[name*='qos_app_client_mac_']").attr("id","id_qos_app_client_mac_"+count_index);
+								$(this).find("input[name*='qos_app_client_mac_']").attr("name","qos_app_client_mac_"+count_index);
+								break;
+								
+							case 3:
+								$(this).find('button').attr("name","remove_"+count_index);
+								break;
+								
+							default:
+								break;
+						}
+					});
+					count_index++;
+				});
+			});
+			
+			
+			$("#btnSave").click(function(){
+				//onclick="loader(this.value)"
+				if(check_changed() == 0){
+					var form_data = make_jsondata_from_form('language_setting','set');
+					console.log(form_data);
+					var check_result = check_requirement_save();
+					if(check_result == false){
+						return false;
+					}
+					$('#loader').show();
+					common_set_data(form_data,set_success_callback);
+				}
+			});	
+			
+			$("#btnCancel").click(function(){
+				//onclick="document.location.reload(true)"
+				location.reload();
+			});	
+			
+			//alert check function for port
+			mount_alert_message();
+		});
+	</script>
+</head>
+
+<body onload="parent.location.hash='qos'" class="modal-open">
+    <form id="language_setting" name="status">
+		<input type="hidden" id="id_hidden_QoS" name="hidden_QoS" value="off">
+		<input type="hidden" id="id_hidden_manual_rate" name="hidden_manual_rate" value="0">	
+		<input type="hidden" id="id_hidden_qos_entry" name="hidden_qos_entry" value="0">
+		<input type="hidden" id="id_csrf_token_value" value="" name="csrf_token_value">
+		
+        <center>
+            <div id="currentPage">qos</div>
+            <div class="container content-t">
+                <div class="row content-color">
+					<!--Top Menu-->
+					<div class="container nav-fixtop">
+						<div id="mobile-bar">
+							<a class="menu-button c_page_menuButton"></a>
+							<a class="logo"></a>
+						</div>
+						<div id="header">
+							<div class="row">
+								<div class="col-md-12 col-sm-12 col-xs-12">
+									<div style="height: 10px; margin-left: 200px;">&nbsp;</div>
+									<div class="text-right" style="height: 20px; line-height: 1.3;">
+										<div class="log_in"></div><a class="Logout" href="javascript:logout(1)"><span v-html="$t('page_top_menu.str_logout')"></span></a>
+									</div>
+									<div style="height: 10px">&nbsp;</div>
+								</div>
+								<div class="col-md-12 col-sm-12 col-xs-12" style="height:15px">
+									<p class="brand-Version"><span v-html="$t('page_top_menu.str_version')"></span>:<span id="id_common_device_fw_version"></span>
+									</p>
+									<div style="height: 10px">&nbsp;</div>
+								</div>
+								<!--#exec cmd=". /sbin/update_brandlogo_hyperlink.sh"-->
+								<div class="col-md-9 col-sm-8 col-xs-6" style="height:22px">
+									<p class="brand-Name"> AX1800 Gigabit WiFi Router<span class="brand-ModelName"></span></p>
+								</div>
+								<div class="col-md-12 col-sm-12 col-xs-12">
+									<div style="height: 15px">&nbsp;</div>
+								</div>
+							</div>
+						</div>
+						<div class="row first-Menu" style="height:40px" style="display:none">
+							<div class="c_page_top_dashboard" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4" href="dh_devinfo.html">
+								<span v-html="$t('page_top_menu.str_dashboard')"></span></a>
+							</div>
+							<div class="c_page_top_configuration" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4 first-Menu-Sel" href="set_wan.html">
+								<span v-html="$t('page_top_menu.str_settings')"></span></a>
+							</div>
+							<div class="c_page_top_config_storage" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4 " href="usb_ftp_server.html">
+								<span v-html="$t('page_top_menu.str_usb_storage')"></span></a>
+							</div>
+						</div>
+					</div>
+
+					<!--Left Menu-->
+                    <div class="col-md-left" id="leftarea">
+                        <div id="leftMenu" class="left-menu">
+                            <nav class="nav navbar-default navbar-static-side" role="navigation">
+                                <div class="sidebar-collapse">
+                                    <ul class="nav__list nav metismenu" id="side-menu">
+                                        <li class="c_page_left_config_connectivity" style="display:none">
+                                            <input id="connectivity" type="radio" name="toggle" />
+                                            <label for="connectivity" class="top-menu-link ">
+                                                <span class="fa fa-angle-right left-menu-tri "></span>
+												<span v-html="$t('config_page_left_menu.str_connectivity')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_connectivity_wan" id="wan" style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_wan.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_wan')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_connectivity_config" id="configuration"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_lan.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_lan')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_connectivity_vlan" id="vlan"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_vlan.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_vlan')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_connectivity_mac" id="mac"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_mac_clone.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_mac_clone')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                        <li class="c_page_left_config_wifi" style="display:none">
+                                            <input id="wifi" type="radio" name="toggle" />
+                                            <label for="wifi" class="top-menu-link">
+                                                <span class="fa fa-angle-right left-menu-tri"></span>
+                                                <span v-html="$t('config_page_left_menu.str_wifi')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_wifi_basicWireless" id="basicWireless"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected"
+                                                            href="set_basic_wifi.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_wifi_basic_settings')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_wifi_guestAccess" id="guestAccess"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_guest.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_wifi_guest_network')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_wifi_wifiBeamforming" id="wifiBeamforming"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_adv_wifi.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_wifi_beamforming')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                        <li class="c_page_left_config_security" style="display:none">
+                                            <input id="security" type="radio" name="toggle" checked/>
+                                            <label for="security" class="top-menu-link">
+                                                <span class="fa fa-angle-right left-menu-tri"></span>
+                                                <span v-html="$t('config_page_left_menu.str_security')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_security_firewall" id="firewall"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected"
+                                                            href="set_firewall.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_firewall')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_wifi_macFilter" id="macFilter"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_wifi_filter.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_wireless_mac_filter')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_security_urlFilter" id="url_filter"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_url_filter.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_url_filtering')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_ddns" id="ddns"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_ddns.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_ddns')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_DMZ" id="DMZ"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_dmz.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_dmz')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_administration_gateway" id="gateway"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_upnp.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_UPnP')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_portForwarding" id="portForwarding"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_portfwd.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_port_forwarding')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_qos" id="qos"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected submenu-selected" href="set_qos.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_qos')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                        <li class="c_page_left_config_administration" style="display:none">
+                                            <input id="administration" type="radio" name="toggle" />
+                                            <label for="administration" class="top-menu-link">
+                                                <span class="fa fa-angle-right left-menu-tri"></span>
+                                                <span v-html="$t('config_page_left_menu.str_device_management')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_administration_admin" id="admin"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected"
+                                                            href="set_system.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_system_settings')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_password" id="password"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_password.html">
+														<span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+														<span v-html="$t('config_page_left_menu.str_device_management_login_password')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_management" id="management"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_mgmt.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_management')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_troubleshooting_diagnostics" id="ping"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_ping_test.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_ping_test')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_troubleshooting_log" id="log" style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_log.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_log')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_administration_cwmp" id="cwmp"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected " href="set_cwmp.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span>CWMP</span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_backup" id="backup"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_backup_restore.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_backup_restore')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_reset" id="reset"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_reboot_reset.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_reboot_reset')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_firmware" id="firmware"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected " href="set_firmware.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_update')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_fota" id="fota"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_fota.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_fota')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </nav>
+                        </div>
+                    </div>
+					
+					<!--Main-->
+                    <div style="overflow:auto; height:100%">
+                        <div class="col-md-right expand-transition" id="rightContent">
+                            <div class="right-content">
+                                <div class="table-title" v-html="$t('dashboard_consec_qos.str_qos_title')"></div>
+                                <hr class="table-title-underline">
+                                <table class="table table-info qos">
+                                    <tbody>										
+                                        <tr>
+                                            <td>
+                                                <div id="id_div_QoS" class="checker ">
+													<span id="id_span_QoS" class="setQos">
+														<input type="checkbox" id="_QoS" name="_QoS" value="off">
+													</span>
+												</div>
+												<span class="checkstd" v-html="$t('dashboard_consec_qos.str_qos_enable')"></span>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard_consec_qos.str_qos_upstream')"></td>
+											<td>
+												<input type="text" class="num" maxlength="7" value="0" id="id_manual_rate" name="manual_rate" disabled="" style="width: 180px;"> &nbsp;&nbsp;Kbps
+											</td>
+										</tr>
+                                        <tr class="cgy_tr" id="trName">
+                                            <td v-html="$t('dashboard_consec_qos.str_qos_name')"></td>
+                                            <td>
+                                                <input type="text" class="num" maxlength="31" size="19" id="id_AppName" name="AppName" disabled="">
+                                            </td>
+                                        </tr>
+
+                                        <tr class="cgy_tr" id="trMAC">
+                                            <td>MAC Address</td>
+                                            <td>
+                                                <input type="text" maxlength="17" size="15" id="id_MAC" name="MAC" value="00:00:00:00:00:00" disabled="" style="width: 300px;">
+                                            </td>
+                                        </tr>
+                                        <tr class="cgy_tr" id="trPri">
+                                            <td v-html="$t('dashboard_consec_qos.str_qos_priority')"></td>
+                                            <td>
+                                                <div id="id_div_Priority" class="selector disabled priority">
+													<span class="selectSpan">
+														<p id="id_p_Priority"> Normal</p>
+													</span>
+                                                    <select class="selectOption valid untouched pristine" id="Priority" name="Priority" onchange=";update_selected(this.name)" disabled="" >
+                                                        <option value="2" v-html="$t('dashboard_consec_qos.str_qos_high')"></option>
+                                                        <option value="1" selected="" v-html="$t('dashboard_consec_qos.str_qos_normal')"></option>
+                                                        <option value="0" v-html="$t('dashboard_consec_qos.str_qos_low')"></option>
+                                                    </select>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr class="cgy_tr" id="trBtn" style="">
+                                            <!--<td>&nbsp;</td>-->
+                                            <td colspan="3" align="right">
+                                                <button class="btn btn-primary" type="button" id="id_Add" name="Add" disabled="" v-html="$t('common_btn_list.btn_str_add')"></button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+								
+								<hr class="table-title-underline">
+                                <br>
+                                <div class="table-box-warpper table-responsive">
+                                    <table class="table table-info-bg table-bordered" id="id_outer_tabSummary">
+                                        <thead>
+                                            <tr>
+												<th v-html="$t('dashboard_consec_qos.str_qos_table_name')"></th>
+                                                <th v-html="$t('dashboard_consec_qos.str_qos_table_priority')"></th>
+                                                <th>MAC</th>
+                                                <th v-html="$t('common_str_list.str_action')"></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tabSummary">
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="form-actions">
+                                    <button class="btn btn-primary " id="btnSave" type="button" name="" v-html="$t('common_btn_list.btn_str_save')"></button>
+                                    <button class="btncancel " id="btnCancel" type="button" name="" v-html="$t('common_btn_list.btn_str_cancel')"></button>
+                                </div>
+                                <br><br><br>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+				
+				<!-- Loading Modal -->
+                <div id="loader" style="display: none;">
+                    <div class="modal" role="diglog" _v-f353fd1c="">
+                        <div class="modal-dialog modal-sm">
+                            <div class="modal-content">
+                                <div class="loadingImg" _v-f353fd1c="">
+                                    <div class="row">
+                                        <div class="col-md-12">
+                                            <div class="v-spinner">
+                                                <div class="v-clip" style="height: 35px; width: 35px; border-width: 2px; border-style: solid; border-color: rgb(0, 104, 217) rgb(0, 104, 217) transparent; border-radius: 100%; background: transparent !important;">&nbsp;</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-12">
+                                            <p>
+                                               <span v-html="$t('common_str_list.str_wait')"></span>...
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </center>
+    </form>
+</body>
+
+<!--  Save config check -->
+<form id="list_init" name="init_status">
+		<input type="hidden" id="C_id_hidden_QoS" name="C_hidden_QoS" value="off">
+		<input type="hidden" id="C_id_hidden_manual_rate" name="C_hidden_manual_rate" value="0">
+		<tbody id="C_tabSummary">
+		</tbody>
+</form>
+
+<form id="list_table_init" name="table_init">
+</form>
+
+</html>

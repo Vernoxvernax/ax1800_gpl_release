@@ -1,0 +1,23 @@
+#!/bin/sh /etc/rc.common
+
+START=21
+USE_PROCD=1
+QUIET=""
+
+start_service() {
+	brctl addif br-lan ra0
+	brctl addif br-lan rax0
+}
+
+stop_service() {
+	ifconfig ra0 down
+	ifconfig rax0 down
+}
+
+boot() {
+	QUIET=-q
+	ifconfig ra0 up
+	sleep 5
+	ifconfig rax0 up
+	start
+}

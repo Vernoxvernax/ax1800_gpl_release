@@ -1,0 +1,52 @@
+diff -Naur old/pppd/plugins/rp-pppoe/pppoe-discovery.c new/pppd/plugins/rp-pppoe/pppoe-discovery.c
+--- old/pppd/plugins/rp-pppoe/pppoe-discovery.c	2020-08-19 15:39:27.646588890 +0800
++++ new/pppd/plugins/rp-pppoe/pppoe-discovery.c	2020-08-19 17:16:49.961999716 +0800
+@@ -612,18 +612,48 @@
+     conn->discoverySocket =
+ 	openInterface(conn->ifName, Eth_PPPOE_Discovery, conn->myEth);
+ 
++#if 1
++	char buf[256]={};
++	FILE *log_fp = fopen("/tmp/pppoe_discover.log", "a+");
++	if(log_fp == NULL){
++		fprintf(stderr, "Log cannot open\n");
++		return;
++	}
++#endif
++
+     do {
+ 	padiAttempts++;
++#if 0
+ 	if (padiAttempts > MAX_PADI_ATTEMPTS) {
++#else //// Reduce timeout duration from 5*3 to 5s *10
++	memset(buf,'\0',sizeof(buf));
++	if (padiAttempts > 10 ) {
++		sprintf(buf,"Timeout waiting for PADO packets");
++		fwrite(buf,1,sizeof(buf),log_fp);
++		fclose(log_fp);
++#endif
+ 	    fprintf(stderr, "Timeout waiting for PADO packets\n");
+ 	    close(conn->discoverySocket);
+ 	    conn->discoverySocket = -1;
+ 	    return;
+ 	}
+ 	sendPADI(conn);
++#if 1	
++	fprintf(stderr, "sendPADI packets %d times \n",padiAttempts);
++
++	sprintf(buf,"sendPADI packets %d times \n",padiAttempts);
++	fwrite(buf,1,sizeof(buf),log_fp);
++#endif	
+ 	conn->discoveryState = STATE_SENT_PADI;
+ 	waitForPADO(conn, timeout);
+     } while (!conn->numPADOs);
++#if 1
++	memset(buf,'\0',sizeof(buf));
++	sprintf(buf,"Receive PADO packet\n");
++	fwrite(buf,1,sizeof(buf),log_fp);
++
++    fclose(log_fp);
++#endif
+ }
+ 
+ int main(int argc, char *argv[])

@@ -1,0 +1,12 @@
+diff -Naur orig/include/fdt.h new/include/fdt.h
+--- orig/include/fdt.h	2021-05-10 13:54:50.669434475 +0800
++++ new/include/fdt.h	2021-05-10 13:54:40.925434318 +0800
+@@ -92,7 +92,7 @@
+ 
+ #endif /* !__ASSEMBLY */
+ 
+-#define FDT_MAGIC	0xd00dfeed	/* 4: version, 4: total size */
++#define FDT_MAGIC	0xdaadfeed	/* 4: version, 4: total size */
+ #define FDT_TAGSIZE	sizeof(fdt32_t)
+ 
+ #define FDT_BEGIN_NODE	0x1		/* Start node: full name */

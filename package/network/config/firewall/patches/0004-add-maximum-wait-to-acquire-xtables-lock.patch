@@ -1,0 +1,12 @@
+diff -Naur orig/iptables.c new/iptables.c
+--- orig/iptables.c	2020-08-20 16:07:12.068488765 +0800
++++ new/iptables.c	2020-08-20 16:07:26.120488993 +0800
+@@ -214,7 +214,7 @@
+ {
+ 	va_list ap;
+ 
+-	printf("%s -t %s ", (h->family == FW3_FAMILY_V6) ? "ip6tables" : "iptables",
++	printf("%s -w -t %s ", (h->family == FW3_FAMILY_V6) ? "ip6tables" : "iptables",
+ 	                    fw3_flag_names[h->table]);
+ 
+ 	va_start(ap, fmt);

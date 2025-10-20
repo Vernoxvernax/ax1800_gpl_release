@@ -1,0 +1,33 @@
+diff -aurN orig/dhcpc.c new/dhcpc.c
+--- orig/networking/udhcp/dhcpc.c	2021-08-04 19:00:37.566100614 +0800
++++ new/networking/udhcp/dhcpc.c	2021-08-05 18:58:09.031196144 +0800
+@@ -1481,12 +1481,15 @@
+ 
+ 			switch (state) {
+ 			case INIT_SELECTING:
+-				if (!discover_retries || packet_num < discover_retries) {
++				if (!discover_retries || packet_num <= discover_retries) {
+ 					if (packet_num == 0)
+ 						xid = random_xid();
+ 					/* broadcast */
+ 					send_discover(xid, requested_ip);
+-					timeout = discover_timeout;
++					if((discover_timeout << packet_num) > 64)
++						timeout = 64;
++					else
++						timeout = discover_timeout << packet_num;
+ 					packet_num++;
+ 					continue;
+ 				}
+@@ -1513,7 +1516,10 @@
+ 				if (packet_num < 3) {
+ 					/* send broadcast select packet */
+ 					send_select(xid, server_addr, requested_ip);
+-					timeout = discover_timeout;
++					if((discover_timeout << packet_num) > 64)
++						timeout = 64;
++					else
++						timeout = discover_timeout << packet_num;
+ 					packet_num++;
+ 					continue;
+ 				}

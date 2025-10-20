@@ -1,0 +1,1835 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <title>WAN</title>
+    <meta http-equiv="expires" content="0">
+    <meta http-equiv="cache-control" content="no-cache">
+    <meta http-equiv="pragma" content="no-cache">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<!--css-->
+    <link rel="stylesheet" href="./css/bootstrap.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/pages.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/style.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/app.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+	<!--jquery-->
+	<script src="js/jquery-3.6.0.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<!--source code-->
+    <script type="text/javascript" src="./assets/respond.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    
+    <script language="javascript" type="text/javascript" src="./assets/custom.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<!--fix IE browser issue-->
+	<script src="js/polyfill.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <!--add language library part for html -->
+    <script src="js/vue.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <script src="js/vue-i18n.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <!--change the language for the layout-->
+	<script src="js/const_languages.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script src="js/gui_common_api.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script src="js/dynamic_change_languages.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script>
+		var database ;
+		var id__bridge_table = [
+			"id_switch_ipaddr_0","id_switch_ipaddr_1","id_switch_ipaddr_2","id_switch_ipaddr_3",
+			"id_switch_netmask_0","id_switch_netmask_1","id_switch_netmask_2","id_switch_netmask_3",
+			"id_switch_gateway_0","id_switch_gateway_1","id_switch_gateway_2","id_switch_gateway_3"
+		];
+		
+		var wan_mtu_mapping_table=[
+		  {wan_type:"dhcp",		wan_mtu:1500},		  
+		  {wan_type:"static",	wan_mtu:1500},
+		  {wan_type:"pppoe",	wan_mtu:1492},
+		  {wan_type:"pptp",		wan_mtu:1460},
+		  {wan_type:"l2tp",		wan_mtu:1460},
+		  {wan_type:"auto",		wan_mtu:0},
+		  {wan_type:"wbridge",	wan_mtu:0}
+		];
+		
+		function update_optional_data_by_get(resp){
+			update_page_content("id_wan_mtu","set",resp.Information.wan_mtu);
+			if(resp.Information.wan_mtu == "")
+				update_page_content("id_wan_mtu","set","1500");
+			update_page_content("id_mtu_enable","set",resp.Information.mtu_enable);
+			update_page_content("id_wan_hostname","set",resp.Information.wan_hostname);
+			update_page_content("id_wan_domain","set",resp.Information.wan_domain);
+			$("#id_mtu_enable").trigger("change");
+		}
+		
+		function update_static_data_by_get(resp){
+			update_page_content("id_wan_ipaddr","set",resp.Information.wan_ipaddr);
+			update_page_content("id_wan_ipaddr_0","set",resp.Information.wan_ipaddr.split(".")[0]);
+			update_page_content("id_wan_ipaddr_1","set",resp.Information.wan_ipaddr.split(".")[1]);
+			update_page_content("id_wan_ipaddr_2","set",resp.Information.wan_ipaddr.split(".")[2]);
+			update_page_content("id_wan_ipaddr_3","set",resp.Information.wan_ipaddr.split(".")[3]);
+			
+			update_page_content("id_wan_netmask","set",resp.Information.wan_netmask);
+			update_page_content("id_wan_netmask_0","set",resp.Information.wan_netmask.split(".")[0]);
+			update_page_content("id_wan_netmask_1","set",resp.Information.wan_netmask.split(".")[1]);
+			update_page_content("id_wan_netmask_2","set",resp.Information.wan_netmask.split(".")[2]);
+			update_page_content("id_wan_netmask_3","set",resp.Information.wan_netmask.split(".")[3]);
+			
+			update_page_content("id_wan_gateway","set",resp.Information.wan_gateway);
+			update_page_content("id_wan_gateway_0","set",resp.Information.wan_gateway.split(".")[0]);
+			update_page_content("id_wan_gateway_1","set",resp.Information.wan_gateway.split(".")[1]);
+			update_page_content("id_wan_gateway_2","set",resp.Information.wan_gateway.split(".")[2]);
+			update_page_content("id_wan_gateway_3","set",resp.Information.wan_gateway.split(".")[3]);
+			
+			update_page_content("id_wan_dns1","set",resp.Information.wan_dns1.split(" ")[0]);
+			update_page_content("static_dns00","set",resp.Information.wan_dns1.split(" ")[0].split(".")[0]);
+			update_page_content("static_dns01","set",resp.Information.wan_dns1.split(" ")[0].split(".")[1]);
+			update_page_content("static_dns02","set",resp.Information.wan_dns1.split(" ")[0].split(".")[2]);
+			update_page_content("static_dns03","set",resp.Information.wan_dns1.split(" ")[0].split(".")[3]);
+			
+			update_page_content("id_wan_dns2","set",resp.Information.wan_dns1.split(" ")[1]);
+			update_page_content("static_dns10","set",resp.Information.wan_dns1.split(" ")[1].split(".")[0]);
+			update_page_content("static_dns11","set",resp.Information.wan_dns1.split(" ")[1].split(".")[1]);
+			update_page_content("static_dns12","set",resp.Information.wan_dns1.split(" ")[1].split(".")[2]);
+			update_page_content("static_dns13","set",resp.Information.wan_dns1.split(" ")[1].split(".")[3]);
+			
+			update_page_content("id_wan_dns3","set",resp.Information.wan_dns1.split(" ")[2]);
+			update_page_content("static_dns20","set",resp.Information.wan_dns1.split(" ")[2].split(".")[0]);
+			update_page_content("static_dns21","set",resp.Information.wan_dns1.split(" ")[2].split(".")[1]);
+			update_page_content("static_dns22","set",resp.Information.wan_dns1.split(" ")[2].split(".")[2]);
+			update_page_content("static_dns23","set",resp.Information.wan_dns1.split(" ")[2].split(".")[3]);
+		}
+		
+		function update_pppoe_data_by_get(resp){
+			update_page_content("id_ppp_username","set",resp.Information.pppoe_username);
+			update_page_content("id_ppp_passwd","set",resp.Information.pppoe_passwd);
+			update_page_content("id_ppp_service","set",resp.Information.pppoe_service);
+			update_page_content("ppp_idletime","set",resp.Information.pppoe_ppp_idletime);
+			update_page_content("ppp_redialperiod","set",resp.Information.pppoe_ppp_redialperiod.split(" ")[0]);
+			if(resp.Information.ppp_demand == "1"){
+				update_page_content("id_ppp_demand_1","set");
+				$("#id_ppp_demand_1").trigger("click");
+			}
+			else{
+				update_page_content("id_ppp_demand_0","set");
+				$("#id_ppp_demand_0").trigger("click");
+			}
+		}
+		
+		function update_l2tp_data_by_get(resp){
+		
+			update_page_content("id_l2tp_server_ip","set",resp.Information.l2tp_server_ip);
+			update_page_content("id_l2tp_server_ip_0","set",resp.Information.l2tp_server_ip.split(".")[0]);
+			update_page_content("id_l2tp_server_ip_1","set",resp.Information.l2tp_server_ip.split(".")[1]);
+			update_page_content("id_l2tp_server_ip_2","set",resp.Information.l2tp_server_ip.split(".")[2]);
+			update_page_content("id_l2tp_server_ip_3","set",resp.Information.l2tp_server_ip.split(".")[3]);
+			
+			update_page_content("id_ppp_username","set",resp.Information.l2tp_username);
+			update_page_content("id_ppp_passwd","set",resp.Information.l2tp_passwd);
+
+			update_page_content("ppp_idletime","set",resp.Information.l2tp_ppp_idletime);
+			update_page_content("ppp_redialperiod","set",resp.Information.l2tp_ppp_redialperiod.split(" ")[0]);
+			if(resp.Information.l2tp_ppp_demand == "1"){
+				update_page_content("id_ppp_demand_1","set");
+				$("#id_ppp_demand_1").trigger("click");
+			}
+			else{
+				update_page_content("id_ppp_demand_0","set");
+				$("#id_ppp_demand_0").trigger("click");
+			}
+		}
+		
+		function update_pptp_data_by_get(resp){
+			update_page_content("id_wan_ipaddr","set",resp.Information.pptp_wan_ipaddr);
+			update_page_content("id_wan_ipaddr_0","set",resp.Information.pptp_wan_ipaddr.split(".")[0]);
+			update_page_content("id_wan_ipaddr_1","set",resp.Information.pptp_wan_ipaddr.split(".")[1]);
+			update_page_content("id_wan_ipaddr_2","set",resp.Information.pptp_wan_ipaddr.split(".")[2]);
+			update_page_content("id_wan_ipaddr_3","set",resp.Information.pptp_wan_ipaddr.split(".")[3]);
+			
+			update_page_content("id_wan_netmask","set",resp.Information.pptp_wan_netmask);
+			update_page_content("id_wan_netmask_0","set",resp.Information.pptp_wan_netmask.split(".")[0]);
+			update_page_content("id_wan_netmask_1","set",resp.Information.pptp_wan_netmask.split(".")[1]);
+			update_page_content("id_wan_netmask_2","set",resp.Information.pptp_wan_netmask.split(".")[2]);
+			update_page_content("id_wan_netmask_3","set",resp.Information.pptp_wan_netmask.split(".")[3]);
+			
+			update_page_content("id_wan_pptp_gateway","set",resp.Information.pptp_wan_pptp_gateway);
+			update_page_content("id_wan_pptp_gateway_0","set",resp.Information.pptp_wan_pptp_gateway.split(".")[0]);
+			update_page_content("id_wan_pptp_gateway_1","set",resp.Information.pptp_wan_pptp_gateway.split(".")[1]);
+			update_page_content("id_wan_pptp_gateway_2","set",resp.Information.pptp_wan_pptp_gateway.split(".")[2]);
+			update_page_content("id_wan_pptp_gateway_3","set",resp.Information.pptp_wan_pptp_gateway.split(".")[3]);
+			
+			update_page_content("id_wan_pptp_dns0","set",resp.Information.pptp_wan_pptp_dns0.split(" ")[0]);
+			update_page_content("id_wan_pptp_dns0_0","set",resp.Information.pptp_wan_pptp_dns0.split(" ")[0].split(".")[0]);
+			update_page_content("id_wan_pptp_dns0_1","set",resp.Information.pptp_wan_pptp_dns0.split(" ")[0].split(".")[1]);
+			update_page_content("id_wan_pptp_dns0_2","set",resp.Information.pptp_wan_pptp_dns0.split(" ")[0].split(".")[2]);
+			update_page_content("id_wan_pptp_dns0_3","set",resp.Information.pptp_wan_pptp_dns0.split(" ")[0].split(".")[3]);
+			
+			update_page_content("id_wan_pptp_dns1","set",resp.Information.pptp_wan_pptp_dns1.split(" ")[1]);
+			update_page_content("id_wan_pptp_dns1_0","set",resp.Information.pptp_wan_pptp_dns1.split(" ")[1].split(".")[0]);
+			update_page_content("id_wan_pptp_dns1_1","set",resp.Information.pptp_wan_pptp_dns1.split(" ")[1].split(".")[1]);
+			update_page_content("id_wan_pptp_dns1_2","set",resp.Information.pptp_wan_pptp_dns1.split(" ")[1].split(".")[2]);
+			update_page_content("id_wan_pptp_dns1_3","set",resp.Information.pptp_wan_pptp_dns1.split(" ")[1].split(".")[3]);
+			
+			update_page_content("id_wan_pptp_dns2","set",resp.Information.pptp_wan_pptp_dns2.split(" ")[2]);
+			update_page_content("id_wan_pptp_dns2_0","set",resp.Information.pptp_wan_pptp_dns2.split(" ")[2].split(".")[0]);
+			update_page_content("id_wan_pptp_dns2_1","set",resp.Information.pptp_wan_pptp_dns2.split(" ")[2].split(".")[1]);
+			update_page_content("id_wan_pptp_dns2_2","set",resp.Information.pptp_wan_pptp_dns2.split(" ")[2].split(".")[2]);
+			update_page_content("id_wan_pptp_dns2_3","set",resp.Information.pptp_wan_pptp_dns2.split(" ")[2].split(".")[3]);
+			
+		
+			update_page_content("id_pptp_server_ip","set",resp.Information.pptp_server_ip);
+			update_page_content("id_pptp_server_ip_0","set",resp.Information.pptp_server_ip.split(".")[0]);
+			update_page_content("id_pptp_server_ip_1","set",resp.Information.pptp_server_ip.split(".")[1]);
+			update_page_content("id_pptp_server_ip_2","set",resp.Information.pptp_server_ip.split(".")[2]);
+			update_page_content("id_pptp_server_ip_3","set",resp.Information.pptp_server_ip.split(".")[3]);
+			update_page_content("id_ppp_username","set",resp.Information.pptp_username);
+			update_page_content("id_ppp_passwd","set",resp.Information.pptp_passwd);
+
+			update_page_content("ppp_idletime","set",resp.Information.pptp_ppp_idletime);
+			update_page_content("ppp_redialperiod","set",resp.Information.pptp_ppp_redialperiod.split(" ")[0]);
+			
+			if(resp.Information.pptp_ppp_demand == "1"){
+				update_page_content("id_ppp_demand_1","set");
+				$("#id_ppp_demand_1").trigger("click");
+			}
+			else{
+				update_page_content("id_ppp_demand_0","set");
+				$("#id_ppp_demand_0").trigger("click");
+			}
+			
+			if(resp.Information.pptp_sel_pptp_dhcp == "1"){
+				update_page_content("id_sel_pptp_dhcp_1","set");
+				$("#id_sel_pptp_dhcp_1").trigger("click");
+			}
+			else{
+				update_page_content("id_sel_pptp_dhcp_0","set");
+				$("#id_sel_pptp_dhcp_0").trigger("click");
+			}
+		}
+		
+		function update_bridge_data_by_get(resp){
+			update_page_content("id_switch_ipaddr","set",resp.Information.auto_switch_ipaddr);
+			update_page_content("id_switch_ipaddr_0","set",resp.Information.auto_switch_ipaddr.split(".")[0]);
+			update_page_content("id_switch_ipaddr_1","set",resp.Information.auto_switch_ipaddr.split(".")[1]);
+			update_page_content("id_switch_ipaddr_2","set",resp.Information.auto_switch_ipaddr.split(".")[2]);
+			update_page_content("id_switch_ipaddr_3","set",resp.Information.auto_switch_ipaddr.split(".")[3]);
+			
+			update_page_content("id_switch_netmask","set",resp.Information.auto_switch_netmask);
+			update_page_content("id_switch_netmask_0","set",resp.Information.auto_switch_netmask.split(".")[0]);
+			update_page_content("id_switch_netmask_1","set",resp.Information.auto_switch_netmask.split(".")[1]);
+			update_page_content("id_switch_netmask_2","set",resp.Information.auto_switch_netmask.split(".")[2]);
+			update_page_content("id_switch_netmask_3","set",resp.Information.auto_switch_netmask.split(".")[3]);
+			
+			update_page_content("id_switch_gateway","set",resp.Information.auto_switch_gateway);
+			update_page_content("id_switch_gateway_0","set",resp.Information.auto_switch_gateway.split(".")[0]);
+			update_page_content("id_switch_gateway_1","set",resp.Information.auto_switch_gateway.split(".")[1]);
+			update_page_content("id_switch_gateway_2","set",resp.Information.auto_switch_gateway.split(".")[2]);
+			update_page_content("id_switch_gateway_3","set",resp.Information.auto_switch_gateway.split(".")[3]);
+			
+			update_page_content("id_machine_name","set",resp.Information.auto_machine_name);
+			
+			update_page_content("bridge_mode_sel","set",resp.Information.auto_bridge_mode_sel);
+			update_page_content("id_bridge_mode_sel_str","set",update_page_content("bridge_mode_sel","get"));
+			
+			
+			if(resp.Information.auto_bridge_mode_sel == "dhcp"){
+				disable_bridge_setting();
+			}
+			else{
+				enable_bridge_setting();
+			}
+			
+			$("#bridge_mode_sel").trigger("change");
+		}
+		
+		function disable_bridge_setting()
+		{
+			for(i=0; i<id__bridge_table.length; i++){
+				var id = combine_id_with_jquery(id__bridge_table[i]);
+				$(id).attr("disabled", "disabled");
+			}
+		}
+		
+		function enable_bridge_setting()
+		{
+			for(i=0; i<id__bridge_table.length; i++){
+				var id = combine_id_with_jquery(id__bridge_table[i]);
+				$(id).removeAttr("disabled", "disabled");
+			}
+		}
+		
+		function update_wireless_bridge_data_by_get(resp){ // Terry, enable wireless bridge feature for Generic GUI
+			update_page_content("id_wbridge_ssid","set",resp.Information.wbridge_ssid);
+			if(resp.Information.wbridge_band=='0'){
+				$("#id_wbridge_band1").trigger("click");
+			}
+			else{
+				$("#id_wbridge_band2").trigger("click");
+			}
+			update_page_content("id_wbridge_security_mode","set",resp.Information.wbridge_security_mode);
+			update_page_content("id_wbridge_wpa_psk","set",resp.Information.wbridge_wpa_psk);
+			var security2mode = update_page_content('id_wbridge_security_mode','get');
+			update_page_content('id_show_wbridge_security_mode','set',security2mode);
+			$("#id_wbridge_security_mode").trigger("change");
+		}
+				
+		function init_get_success_callback(resp, status, xhr) {	
+			database = resp;
+			
+			//should update the gui each data from here
+			console.log(resp);
+			var id_wan_table = [
+				"id_wantype_dhcp","id_wantype_static","id_wantype_pppoe","id_wantype_pptp",
+				"id_wantype_l2tp","id_wantype_auto"
+			];
+			var current_modelNumber = get_device_modelNumber();
+			// Terry, enable wireless bridge feature for Generic GUI
+			if ((current_modelNumber != "AX1800") && (current_modelNumber != "AX1800_PL") &&
+				(current_modelNumber != "AX1800_DE") && (current_modelNumber != "AX1800_NL"))
+			{
+				id_wan_table.push("id_wantype_wbridge");
+			}
+			
+			update_optional_data_by_get(resp);
+
+			update_static_data_by_get(resp);
+			
+			update_pppoe_data_by_get(resp);
+			
+			update_pptp_data_by_get(resp);
+			
+			update_l2tp_data_by_get(resp);
+			
+			update_bridge_data_by_get(resp);
+			
+			// Terry, enable wireless bridge feature for Generic GUI
+			if ((current_modelNumber != "AX1800") && (current_modelNumber != "AX1800_PL") &&
+				(current_modelNumber != "AX1800_DE") && (current_modelNumber != "AX1800_NL"))
+			{
+				update_wireless_bridge_data_by_get(resp);
+			}
+			
+			//change the radio select, and display content for wan type
+			for(i=0; i<id_wan_table.length; i++){
+				update_page_content(id_wan_table[i],"clear");
+				if(id_wan_table[i].lastIndexOf(resp.Information.wan_proto) != -1){
+					update_page_content(id_wan_table[i],"set");
+					$(combine_id_with_jquery(id_wan_table[i])).trigger("click");
+				}
+			}
+
+			//fix the trigger issue
+			if(resp.Information.wan_proto == "pppoe" ){
+				if(resp.Information.pppoe_ppp_demand == "1"){ 
+					update_page_content("id_ppp_demand_1","set");
+					$("#id_ppp_demand_1").trigger("click");
+				}
+				else{
+					update_page_content("id_ppp_demand_0","set");
+					$("#id_ppp_demand_0").trigger("click");
+				}
+			}
+			else if(resp.Information.wan_proto == "pptp"){
+				if(resp.Information.pptp_ppp_demand == "1"){ 
+					update_page_content("id_ppp_demand_1","set");
+					$("#id_ppp_demand_1").trigger("click");
+				}
+				else{
+					update_page_content("id_ppp_demand_0","set");
+					$("#id_ppp_demand_0").trigger("click");
+				}
+				
+				if(resp.Information.pptp_sel_pptp_dhcp == "1"){
+					update_page_content("id_sel_pptp_dhcp_1","set");
+					$("#id_sel_pptp_dhcp_1").trigger("click");
+				}
+				else{
+					update_page_content("id_sel_pptp_dhcp_0","set");
+					$("#id_sel_pptp_dhcp_0").trigger("click");
+				}
+			}
+			else if(resp.Information.wan_proto == "l2tp"){
+				if(resp.Information.l2tp_ppp_demand == "1"){ 
+					update_page_content("id_ppp_demand_1","set");
+					$("#id_ppp_demand_1").trigger("click");
+				}
+				else{
+					update_page_content("id_ppp_demand_0","set");
+					$("#id_ppp_demand_0").trigger("click");
+				}
+			}
+			else if(resp.Information.wan_proto == "auto" ){
+				if(resp.Information.auto_bridge_mode_sel == "dhcp"){
+					disable_bridge_setting();
+				}
+				else{
+					enable_bridge_setting();
+				}
+			}
+			else if(resp.Information.wan_proto == "wbridge" ){
+				$("#id_wbridge_security_mode").trigger("change");
+			}
+			else{
+				;
+			}
+
+			mount_check_event();
+			
+			$("#loader").hide();
+			
+			if(resp.Information.wan_proto !="auto" && resp.Information.wan_proto !="wbridge"){
+				if(resp.Information.current_wan_ip != "0.0.0.0" && resp.Information.wan_proto !="auto"){
+					//avoid double alert message on the gui
+					
+					if(check_ip_conflict(resp.Information.current_wan_ip,resp.Information.current_wan_mask,resp.Information.lan_ip_network, resp.Information.guest_ip_network,
+						resp.Information.wan_netmask_prefix,resp.Information.lan_netmask_prefix,resp.Information.guest_netmask_prefix,resp.Information.wan_phy_netmask_prefix)==true){
+						if(resp.Information.current_wan_phy_ip != "0.0.0.0"){
+							check_ip_conflict(resp.Information.current_wan_phy_ip,resp.Information.current_wan_phy_mask,resp.Information.lan_ip_network, resp.Information.guest_ip_network,resp.Information.wan_netmask_prefix,resp.Information.lan_netmask_prefix,resp.Information.guest_netmask_prefix,resp.Information.wan_phy_netmask_prefix);
+						}
+					}
+				}
+			}
+			$('#language_setting').data('serialize',$('#language_setting').serialize());
+		}
+		
+		function save_success_callback(resp, status, xhr) {	
+			console.log(resp);
+			location.reload();
+		}
+		
+		function save_error_callback_bridge(resp, status, xhr) {
+			var hostname = update_page_content("id_machine_name","get");
+			setTimeout(function() { 
+				eraseCookie('sessionid');
+				var redirect_host = hostname+get_router_name_suffix();
+				window.location.href = generate_redirect_url("index.html",redirect_host);
+			}, 60 * 1000);
+			console.log("redirect to login page");
+			console.log(resp);
+		}
+		
+		function combine_update_ip_data(){
+			//get all ip data
+			var static_ip = update_page_content('id_wan_ipaddr_0','get')+'.'+update_page_content('id_wan_ipaddr_1','get')+'.'+update_page_content('id_wan_ipaddr_2','get')+'.'+update_page_content('id_wan_ipaddr_3','get');
+			var static_mask = update_page_content('id_wan_netmask_0','get')+'.'+update_page_content('id_wan_netmask_1','get')+'.'+update_page_content('id_wan_netmask_2','get')+'.'+update_page_content('id_wan_netmask_3','get');
+			var static_gateway = update_page_content('id_wan_gateway_0','get')+'.'+update_page_content('id_wan_gateway_1','get')+'.'+update_page_content('id_wan_gateway_2','get')+'.'+update_page_content('id_wan_gateway_3','get');
+			var static_dns1_ip = update_page_content('static_dns00','get')+'.'+update_page_content('static_dns01','get')+'.'+update_page_content('static_dns02','get')+'.'+update_page_content('static_dns03','get');
+			var static_dns2_ip = update_page_content('static_dns10','get')+'.'+update_page_content('static_dns11','get')+'.'+update_page_content('static_dns12','get')+'.'+update_page_content('static_dns13','get');
+			var static_dns3_ip = update_page_content('static_dns20','get')+'.'+update_page_content('static_dns21','get')+'.'+update_page_content('static_dns22','get')+'.'+update_page_content('static_dns23','get');
+			var pptp_server_ip = update_page_content('id_pptp_server_ip_0','get')+'.'+update_page_content('id_pptp_server_ip_1','get')+'.'+update_page_content('id_pptp_server_ip_2','get')+'.'+update_page_content('id_pptp_server_ip_3','get');
+			var pptp_gateway_ip = update_page_content('id_wan_pptp_gateway_0','get')+'.'+update_page_content('id_wan_pptp_gateway_1','get')+'.'+update_page_content('id_wan_pptp_gateway_2','get')+'.'+update_page_content('id_wan_pptp_gateway_3','get');
+			var pptp_dns0_ip = update_page_content('id_wan_pptp_dns0_0','get')+'.'+update_page_content('id_wan_pptp_dns0_1','get')+'.'+update_page_content('id_wan_pptp_dns0_2','get')+'.'+update_page_content('id_wan_pptp_dns0_3','get');
+			var pptp_dns1_ip = update_page_content('id_wan_pptp_dns1_0','get')+'.'+update_page_content('id_wan_pptp_dns1_1','get')+'.'+update_page_content('id_wan_pptp_dns1_2','get')+'.'+update_page_content('id_wan_pptp_dns1_3','get');
+			var pptp_dns2_ip = update_page_content('id_wan_pptp_dns2_0','get')+'.'+update_page_content('id_wan_pptp_dns2_1','get')+'.'+update_page_content('id_wan_pptp_dns2_2','get')+'.'+update_page_content('id_wan_pptp_dns2_3','get');
+			var l2tp_server_ip = update_page_content('id_l2tp_server_ip_0','get')+'.'+update_page_content('id_l2tp_server_ip_1','get')+'.'+update_page_content('id_l2tp_server_ip_2','get')+'.'+update_page_content('id_l2tp_server_ip_3','get');
+			var bridge_ip = update_page_content('id_switch_ipaddr_0','get')+'.'+update_page_content('id_switch_ipaddr_1','get')+'.'+update_page_content('id_switch_ipaddr_2','get')+'.'+update_page_content('id_switch_ipaddr_3','get');
+			var bridge_mask = update_page_content('id_switch_netmask_0','get')+'.'+update_page_content('id_switch_netmask_1','get')+'.'+update_page_content('id_switch_netmask_2','get')+'.'+update_page_content('id_switch_netmask_3','get');
+			var bridge_gateway = update_page_content('id_switch_gateway_0','get')+'.'+update_page_content('id_switch_gateway_1','get')+'.'+update_page_content('id_switch_gateway_2','get')+'.'+update_page_content('id_switch_gateway_3','get');
+			
+			//set all hidden value
+			update_page_content('id_wan_ipaddr','set',static_ip);
+			update_page_content('id_wan_netmask','set',static_mask);
+			update_page_content('id_wan_gateway','set',static_gateway);
+			update_page_content('id_wan_dns1','set',static_dns1_ip);
+			update_page_content('id_wan_dns2','set',static_dns2_ip);
+			update_page_content('id_wan_dns3','set',static_dns3_ip);
+			update_page_content('id_pptp_server_ip','set',pptp_server_ip);
+			update_page_content('id_wan_pptp_gateway','set',pptp_gateway_ip);
+			update_page_content('id_wan_pptp_dns0','set',pptp_dns0_ip);
+			update_page_content('id_wan_pptp_dns1','set',pptp_dns1_ip);
+			update_page_content('id_wan_pptp_dns2','set',pptp_dns2_ip);
+			update_page_content('id_l2tp_server_ip','set',l2tp_server_ip);
+			update_page_content('id_switch_ipaddr','set',bridge_ip);
+			update_page_content('id_switch_netmask','set',bridge_mask);
+			update_page_content('id_switch_gateway','set',bridge_gateway);
+		}
+		
+		function mount_radio_update_event()
+		{
+			$("#id_wantype_dhcp").click(function() {
+				
+				update_optional_data_by_get(database);
+			});
+			
+			$("#id_wantype_static").click(function() {
+				update_static_data_by_get(database);
+				update_optional_data_by_get(database);
+			});
+			
+			$("#id_wantype_pppoe").click(function() {
+				update_pppoe_data_by_get(database);
+				update_optional_data_by_get(database);
+			});
+			
+			$("#id_wantype_pptp").click(function() {
+				update_pptp_data_by_get(database);
+				update_optional_data_by_get(database);
+			});
+			
+			$("#id_wantype_l2tp").click(function() {
+				update_l2tp_data_by_get(database);
+				update_optional_data_by_get(database);
+			});
+			
+			$("#id_wantype_auto").click(function() {
+				update_bridge_data_by_get(database);
+			});
+			
+			var current_modelNumber = get_device_modelNumber();
+			// Terry, enable wireless bridge feature for Generic GUI
+			if ((current_modelNumber != "AX1800") && (current_modelNumber != "AX1800_PL") &&
+				(current_modelNumber != "AX1800_DE") && (current_modelNumber != "AX1800_NL"))
+			{
+				$("#id_wantype_wbridge").click(function() {
+					update_wireless_bridge_data_by_get(database);
+				});
+			}
+		}
+		
+		function mount_check_event()
+		{
+			//optional part
+			//mount_check_function_int('id_wan_mtu',576,1500,"576",);
+			$("#id_wan_mtu").blur(function(){
+				var current_wan_type = $("input[name='wan_proto']:checked").val();
+				var max_mtu;
+				var i=0;
+				for(i=0; i<wan_mtu_mapping_table.length ; i++){
+					if(current_wan_type == wan_mtu_mapping_table[i].wan_type){
+						max_mtu = wan_mtu_mapping_table[i].wan_mtu;
+						break;
+					}
+				}
+				if(i >= wan_mtu_mapping_table.length)
+					max_mtu = 1500;
+				
+				switch(current_wan_type){
+					case 'dhcp':
+						check_function_int("id_wan_mtu",576,max_mtu,"576",language_app.$t('config_conn_wan.str_wan_alert_mtu'));
+						break;
+					case 'static':
+						check_function_int("id_wan_mtu",576,max_mtu,"576",language_app.$t('config_conn_wan.str_wan_alert_mtu'));
+						break;
+					case 'pppoe':
+						//compatible with pppoe ipv6, change the value from 576 to 1280
+						check_function_int("id_wan_mtu",1280,max_mtu,"1280",language_app.$t('dashboard_parental_control.str_parental_invalid_data'));
+						break;
+					case 'pptp':
+						check_function_int("id_wan_mtu",1280,max_mtu,"1280",language_app.$t('dashboard_parental_control.str_parental_invalid_data'));
+						break;
+					case 'l2tp':
+						check_function_int("id_wan_mtu",576,max_mtu,"576",language_app.$t('config_conn_wan.str_wan_alert_mtu3'));
+						break;
+					
+					case 'auto':
+					case 'wbridge':
+					default:
+						console.log(common_error_message[0]);
+						break;
+				}
+
+			});
+			
+			mount_check_function_ascii("id_wan_hostname",database.Information.wan_hostname,language_app.$t('config_conn_wan.str_wan_alert_name'));
+			mount_check_function_ascii("id_wan_domain",database.Information.wan_domain,language_app.$t('config_conn_wan.str_wan_alert_name'));
+
+			//static ip
+			mount_check_function_int('id_wan_ipaddr_0',1,223,database.Information.wan_ipaddr.split(".")[0],language_app.$t('config_conn_wan.str_wan_alert_internet_ip0'));
+			mount_check_function_int('id_wan_ipaddr_1',0,255,database.Information.wan_ipaddr.split(".")[1],language_app.$t('config_conn_wan.str_wan_alert_internet_ip1'));
+			mount_check_function_int('id_wan_ipaddr_2',0,255,database.Information.wan_ipaddr.split(".")[2],language_app.$t('config_conn_wan.str_wan_alert_internet_ip1'));
+			mount_check_function_int('id_wan_ipaddr_3',1,254,database.Information.wan_ipaddr.split(".")[3],language_app.$t('config_conn_wan.str_wan_alert_internet_ip2'));
+			
+			//mask
+			mount_check_function_int('id_wan_netmask_0',0,255,database.Information.wan_netmask.split(".")[0],language_app.$t('config_conn_wan.str_wan_alert_mask'));
+			mount_check_function_int('id_wan_netmask_1',0,255,database.Information.wan_netmask.split(".")[1],language_app.$t('config_conn_wan.str_wan_alert_mask'));
+			mount_check_function_int('id_wan_netmask_2',0,255,database.Information.wan_netmask.split(".")[2],language_app.$t('config_conn_wan.str_wan_alert_mask'));
+			mount_check_function_int('id_wan_netmask_3',0,255,database.Information.wan_netmask.split(".")[3],language_app.$t('config_conn_wan.str_wan_alert_mask'));
+			
+			//gateway
+			mount_check_function_int('id_wan_gateway_0',1,223,database.Information.wan_gateway.split(".")[0],language_app.$t('config_conn_wan.str_wan_alert_internet_ip0'));
+			mount_check_function_int('id_wan_gateway_1',0,255,database.Information.wan_gateway.split(".")[1],language_app.$t('config_conn_wan.str_wan_alert_internet_ip1'));
+			mount_check_function_int('id_wan_gateway_2',0,255,database.Information.wan_gateway.split(".")[2],language_app.$t('config_conn_wan.str_wan_alert_internet_ip1'));
+			mount_check_function_int('id_wan_gateway_3',1,254,database.Information.wan_gateway.split(".")[3],language_app.$t('config_conn_wan.str_wan_alert_internet_ip2'));
+			
+			//dns1
+			mount_check_function_int('static_dns00',0,223,database.Information.wan_dns1.split(" ")[0].split(".")[0],language_app.$t('config_conn_wan.str_wan_alert_dns_ip0'));
+			mount_check_function_int('static_dns01',0,255,database.Information.wan_dns1.split(" ")[0].split(".")[1],language_app.$t('config_conn_wan.str_wan_alert_dns_ip1'));
+			mount_check_function_int('static_dns02',0,255,database.Information.wan_dns1.split(" ")[0].split(".")[2],language_app.$t('config_conn_wan.str_wan_alert_dns_ip1'));
+			mount_check_function_int('static_dns03',0,254,database.Information.wan_dns1.split(" ")[0].split(".")[3],language_app.$t('config_conn_wan.str_wan_alert_dns_ip2'));
+			
+			//dns2
+			mount_check_function_int('static_dns10',0,223,database.Information.wan_dns1.split(" ")[1].split(".")[0],language_app.$t('config_conn_wan.str_wan_alert_dns_ip0'));
+			mount_check_function_int('static_dns11',0,255,database.Information.wan_dns1.split(" ")[1].split(".")[1],language_app.$t('config_conn_wan.str_wan_alert_dns_ip1'));
+			mount_check_function_int('static_dns12',0,255,database.Information.wan_dns1.split(" ")[1].split(".")[2],language_app.$t('config_conn_wan.str_wan_alert_dns_ip1'));
+			mount_check_function_int('static_dns13',0,254,database.Information.wan_dns1.split(" ")[1].split(".")[3],language_app.$t('config_conn_wan.str_wan_alert_dns_ip2'));
+			
+			//dns3
+			mount_check_function_int('static_dns20',0,223,database.Information.wan_dns1.split(" ")[2].split(".")[0],language_app.$t('config_conn_wan.str_wan_alert_dns_ip0'));
+			mount_check_function_int('static_dns21',0,255,database.Information.wan_dns1.split(" ")[2].split(".")[1],language_app.$t('config_conn_wan.str_wan_alert_dns_ip1'));
+			mount_check_function_int('static_dns22',0,255,database.Information.wan_dns1.split(" ")[2].split(".")[2],language_app.$t('config_conn_wan.str_wan_alert_dns_ip1'));
+			mount_check_function_int('static_dns23',0,254,database.Information.wan_dns1.split(" ")[2].split(".")[3],language_app.$t('config_conn_wan.str_wan_alert_dns_ip2'));
+			
+			//Common for PPP(PPPoE PPTP L2TP)
+			mount_check_function_ascii("id_ppp_username",database.Information.pppoe_username,language_app.$t('config_conn_wan.str_wan_alert_name'));
+			mount_check_function_ascii("id_ppp_passwd",database.Information.pppoe_passwd,language_app.$t('config_conn_wan.str_wan_alert_name'));
+			
+			//PPPoE
+			mount_check_function_str("id_ppp_service",database.Information.pppoe_service,language_app.$t('config_conn_wan.str_wan_alert_name'));
+			mount_check_function_int('ppp_idletime',1,9999,database.Information.pptp_ppp_idletime,language_app.$t('config_conn_wan.str_wan_alert_ppp_idle_time'));
+			mount_check_function_int('ppp_redialperiod',20,180,database.Information.pptp_ppp_redialperiod.split(" ")[0],language_app.$t('config_conn_wan.str_wan_alert_ppp_keep_time'));
+			
+			//PPTP
+			mount_check_function_int('id_wan_pptp_gateway_0',1,223,database.Information.pptp_wan_pptp_gateway.split(".")[0],language_app.$t('config_conn_wan.str_wan_alert_internet_ip0'));
+			mount_check_function_int('id_wan_pptp_gateway_1',0,255,database.Information.pptp_wan_pptp_gateway.split(".")[1],language_app.$t('config_conn_wan.str_wan_alert_internet_ip1'));
+			mount_check_function_int('id_wan_pptp_gateway_2',0,255,database.Information.pptp_wan_pptp_gateway.split(".")[2],language_app.$t('config_conn_wan.str_wan_alert_internet_ip1'));
+			mount_check_function_int('id_wan_pptp_gateway_3',1,254,database.Information.pptp_wan_pptp_gateway.split(".")[3],language_app.$t('config_conn_wan.str_wan_alert_internet_ip2'));
+			
+			mount_check_function_int('id_wan_pptp_dns0_0',0,223,database.Information.pptp_wan_pptp_dns0.split(" ")[0].split(".")[0],language_app.$t('config_conn_wan.str_wan_alert_dns_ip0'));
+			mount_check_function_int('id_wan_pptp_dns0_1',0,255,database.Information.pptp_wan_pptp_dns0.split(" ")[0].split(".")[1],language_app.$t('config_conn_wan.str_wan_alert_dns_ip1'));
+			mount_check_function_int('id_wan_pptp_dns0_2',0,255,database.Information.pptp_wan_pptp_dns0.split(" ")[0].split(".")[2],language_app.$t('config_conn_wan.str_wan_alert_dns_ip1'));
+			mount_check_function_int('id_wan_pptp_dns0_3',0,254,database.Information.pptp_wan_pptp_dns0.split(" ")[0].split(".")[3],language_app.$t('config_conn_wan.str_wan_alert_dns_ip2'));
+			
+			mount_check_function_int('id_wan_pptp_dns1_0',0,223,database.Information.pptp_wan_pptp_dns0.split(" ")[1].split(".")[0],language_app.$t('config_conn_wan.str_wan_alert_dns_ip0'));
+			mount_check_function_int('id_wan_pptp_dns1_1',0,255,database.Information.pptp_wan_pptp_dns0.split(" ")[1].split(".")[1],language_app.$t('config_conn_wan.str_wan_alert_dns_ip1'));
+			mount_check_function_int('id_wan_pptp_dns1_2',0,255,database.Information.pptp_wan_pptp_dns0.split(" ")[1].split(".")[2],language_app.$t('config_conn_wan.str_wan_alert_dns_ip1'));
+			mount_check_function_int('id_wan_pptp_dns1_3',0,254,database.Information.pptp_wan_pptp_dns0.split(" ")[1].split(".")[3],language_app.$t('config_conn_wan.str_wan_alert_dns_ip2'));
+			
+			mount_check_function_int('id_wan_pptp_dns2_0',0,223,database.Information.pptp_wan_pptp_dns0.split(" ")[2].split(".")[0],language_app.$t('config_conn_wan.str_wan_alert_dns_ip0'));
+			mount_check_function_int('id_wan_pptp_dns2_1',0,255,database.Information.pptp_wan_pptp_dns0.split(" ")[2].split(".")[1],language_app.$t('config_conn_wan.str_wan_alert_dns_ip1'));
+			mount_check_function_int('id_wan_pptp_dns2_2',0,255,database.Information.pptp_wan_pptp_dns0.split(" ")[2].split(".")[2],language_app.$t('config_conn_wan.str_wan_alert_dns_ip1'));
+			mount_check_function_int('id_wan_pptp_dns2_3',0,254,database.Information.pptp_wan_pptp_dns0.split(" ")[2].split(".")[3],language_app.$t('config_conn_wan.str_wan_alert_dns_ip2'));
+			
+			mount_check_function_int('id_pptp_server_ip_0',1,223,database.Information.pptp_server_ip.split(".")[0],language_app.$t('config_conn_wan.str_wan_alert_internet_ip0'));
+			mount_check_function_int('id_pptp_server_ip_1',0,255,database.Information.pptp_server_ip.split(".")[1],language_app.$t('config_conn_wan.str_wan_alert_internet_ip1'));
+			mount_check_function_int('id_pptp_server_ip_2',0,255,database.Information.pptp_server_ip.split(".")[2],language_app.$t('config_conn_wan.str_wan_alert_internet_ip1'));
+			mount_check_function_int('id_pptp_server_ip_3',1,254,database.Information.pptp_server_ip.split(".")[3],language_app.$t('config_conn_wan.str_wan_alert_internet_ip2'));
+			
+			//L2TP
+			mount_check_function_int('id_l2tp_server_ip_0',1,223,database.Information.l2tp_server_ip.split(".")[0],language_app.$t('config_conn_wan.str_wan_alert_internet_ip0'));
+			mount_check_function_int('id_l2tp_server_ip_1',0,255,database.Information.l2tp_server_ip.split(".")[1],language_app.$t('config_conn_wan.str_wan_alert_internet_ip1'));
+			mount_check_function_int('id_l2tp_server_ip_2',0,255,database.Information.l2tp_server_ip.split(".")[2],language_app.$t('config_conn_wan.str_wan_alert_internet_ip1'));
+			mount_check_function_int('id_l2tp_server_ip_3',1,254,database.Information.l2tp_server_ip.split(".")[3],language_app.$t('config_conn_wan.str_wan_alert_internet_ip2'));
+			
+			//Bridge Mode
+			mount_check_function_int('id_switch_ipaddr_0',1,223,database.Information.auto_switch_ipaddr.split(".")[0],language_app.$t('config_conn_wan.str_wan_alert_internet_ip0'));
+			mount_check_function_int('id_switch_ipaddr_1',0,255,database.Information.auto_switch_ipaddr.split(".")[1],language_app.$t('config_conn_wan.str_wan_alert_internet_ip1'));
+			mount_check_function_int('id_switch_ipaddr_2',0,255,database.Information.auto_switch_ipaddr.split(".")[2],language_app.$t('config_conn_wan.str_wan_alert_internet_ip1'));
+			mount_check_function_int('id_switch_ipaddr_3',1,254,database.Information.auto_switch_ipaddr.split(".")[3],language_app.$t('config_conn_wan.str_wan_alert_internet_ip2'));
+			mount_check_function_int('id_switch_netmask_0',0,255,database.Information.auto_switch_netmask.split(".")[0],language_app.$t('config_conn_wan.str_wan_alert_mask'));
+			mount_check_function_int('id_switch_netmask_1',0,255,database.Information.auto_switch_netmask.split(".")[1],language_app.$t('config_conn_wan.str_wan_alert_mask'));
+			mount_check_function_int('id_switch_netmask_2',0,255,database.Information.auto_switch_netmask.split(".")[2],language_app.$t('config_conn_wan.str_wan_alert_mask'));
+			mount_check_function_int('id_switch_netmask_3',0,255,database.Information.auto_switch_netmask.split(".")[3],language_app.$t('config_conn_wan.str_wan_alert_mask'));
+			mount_check_function_int('id_switch_gateway_0',1,223,database.Information.auto_switch_gateway.split(".")[0],language_app.$t('config_conn_wan.str_wan_alert_internet_ip0'));
+			mount_check_function_int('id_switch_gateway_1',0,255,database.Information.auto_switch_gateway.split(".")[1],language_app.$t('config_conn_wan.str_wan_alert_internet_ip1'));
+			mount_check_function_int('id_switch_gateway_2',0,255,database.Information.auto_switch_gateway.split(".")[2],language_app.$t('config_conn_wan.str_wan_alert_internet_ip1'));
+			mount_check_function_int('id_switch_gateway_3',1,254,database.Information.auto_switch_gateway.split(".")[3],language_app.$t('config_conn_wan.str_wan_alert_internet_ip2'));
+			mount_check_function_str("id_machine_name",database.Information.auto_machine_name,language_app.$t('config_conn_wan.str_wan_alert_name'));
+			
+			//Wireless Bridge
+		}
+		
+		function check_requirement()
+		{
+			var wan_mode = $("input[name='wan_proto']:checked").val();
+			var max_mtu = 1500;
+			var mtu_mode = update_page_content("id_mtu_enable","get",'value');
+			var i=0;
+			for(i=0; i<wan_mtu_mapping_table.length ; i++){
+				if(wan_mode == wan_mtu_mapping_table[i].wan_type){
+					max_mtu = wan_mtu_mapping_table[i].wan_mtu;
+					break;
+				}
+			}
+			if(i >= wan_mtu_mapping_table.length)
+				max_mtu = 1500;
+			console.log("wan_mode is " + wan_mode);
+			console.log("max_mtu is " + max_mtu);
+			console.log("mtu mode is "+mtu_mode);
+            if(wan_mode){
+				switch(wan_mode) {
+					case "dhcp":
+						//mtu
+						if(parseInt(mtu_mode)==1){
+							if(check_number(parseInt(update_page_content("id_wan_mtu","get")),576,max_mtu)==true){
+								alert(language_app.$t('config_conn_wan.str_wan_alert_mtu'));
+								update_page_content("id_wan_mtu","set","576");
+								return false;
+							}
+						}
+						break;
+						
+					case "static":
+						//ip address
+						if(update_page_content('id_wan_ipaddr','get')=="0.0.0.0" || update_page_content('id_wan_ipaddr','get')==""){
+							alert(language_app.$t('config_conn_wan.str_wan_alert_ip_input'));
+							console.log("ip error 1");
+							return false;
+						}
+						if(check_number(parseInt(update_page_content("id_wan_ipaddr_0","get")),1,223)==true || check_number(parseInt(update_page_content("id_wan_ipaddr_3","get")),1,254)==true){
+							alert(language_app.$t('config_conn_wan.str_wan_alert_static_ip_invalid'));
+							console.log("ip error 2");
+							return false;
+						}
+						
+						//netmask
+						if(update_page_content('id_wan_netmask','get')=="0.0.0.0" || update_page_content('id_wan_netmask','get')==""){
+							alert(language_app.$t('config_conn_wan.str_wan_alert_mask_input'));
+							console.log("netmask error 1");
+							return false;
+						}
+						if(check_netmask(update_page_content('id_wan_netmask','get'))== false){
+							alert(language_app.$t('config_conn_wan.str_wan_alert_mask_invalid'));
+							console.log("netmask error 2");
+							return false;
+						}
+						
+						//gateway
+						if(update_page_content('id_wan_gateway','get')=="0.0.0.0" || update_page_content('id_wan_gateway','get')==""){
+							alert(language_app.$t('config_conn_wan.str_wan_alert_gateway_input'));
+							console.log("gateway error 1");
+							return false;
+						}
+						if(check_number(parseInt(update_page_content("id_wan_gateway_0","get")),1,223)==true || check_number(parseInt(update_page_content("id_wan_gateway_3","get")),1,254)==true){
+							alert(language_app.$t('config_conn_wan.str_wan_alert_static_gateway_invalid'));
+							console.log("gateway error 2");
+							return false;
+						}
+						
+						//dns
+						if(update_page_content('id_wan_dns1','get')=="0.0.0.0" || update_page_content('id_wan_dns1','get')==""){
+							alert(language_app.$t('config_conn_wan.str_wan_alert_dns_input'));
+							console.log("dns error 1");
+							return false;
+						}
+						if(check_number(parseInt(update_page_content("static_dns00","get")),1,223)==true || check_number(parseInt(update_page_content("static_dns03","get")),1,254)==true){
+							alert(language_app.$t('config_conn_wan.str_wan_alert_static_dns_invalid'));
+							console.log("dns error 2");
+							return false;
+						}
+						
+						//optional dns
+						if(parseInt(update_page_content("static_dns11","get"))!=0 || parseInt(update_page_content("static_dns12","get"))!=0){
+							if(check_number(parseInt(update_page_content("static_dns10","get")),1,223)==true || check_number(parseInt(update_page_content("static_dns13","get")),1,254)==true){
+								alert(language_app.$t('config_conn_wan.str_wan_alert_static_dns_invalid'));
+								console.log("dns error 3");
+								return false;
+							}
+						}
+						if(parseInt(update_page_content("static_dns21","get"))!=0 || parseInt(update_page_content("static_dns22","get"))!=0){
+							if(check_number(parseInt(update_page_content("static_dns20","get")),1,223)==true || check_number(parseInt(update_page_content("static_dns23","get")),1,254)==true){
+								alert(language_app.$t('config_conn_wan.str_wan_alert_static_dns_invalid'));
+								console.log("dns error 4");
+								return false;
+							}
+						}
+						
+						//mtu
+						if(parseInt(mtu_mode)==1){
+							if(check_number(parseInt(update_page_content("id_wan_mtu","get")),576,max_mtu)==true){
+								alert(language_app.$t('config_conn_wan.str_wan_alert_mtu'));
+								update_page_content("id_wan_mtu","set","576");
+								return false;
+							}
+						}
+						
+						//conflict check
+						if(check_ip_conflict(update_page_content("id_wan_ipaddr","get"),update_page_content("id_wan_netmask","get"),database.Information.lan_ip_network,database.Information.guest_ip_network,
+						database.Information.wan_netmask_prefix,database.Information.lan_netmask_prefix,database.Information.guest_netmask_prefix,database.Information.wan_phy_netmask_prefix)==false)
+							return false;
+							
+						break;
+						
+					case "pppoe":
+						//name
+						if($.trim($('#id_ppp_username').val()) == ''){
+							alert(language_app.$t('config_conn_wan.str_wan_alert_name_input'));
+							return false;
+						}
+						else{
+							if(check_ascii($.trim($('#id_ppp_username').val()))==false){
+								alert(language_app.$t('config_conn_wan.str_wan_alert_name'));
+								return false;
+							}
+							
+						}
+						
+						//pwd
+						if($.trim($('#id_ppp_passwd').val()) == ''){
+							alert(language_app.$t('config_conn_wan.str_wan_alert_password_input'));
+							return false;
+						}
+						else{
+							if(check_ascii($.trim($('#id_ppp_passwd').val()))==false){
+								alert(language_app.$t('config_conn_wan.str_wan_alert_name'));
+								return false;
+							}
+						}
+						
+						//service
+						if($.trim($('#id_ppp_service').val()) != ''){
+							if(check_name($.trim($('#id_ppp_service').val()))==false){
+								alert(language_app.$t('config_conn_wan.str_wan_alert_name'));
+								return false;
+							}
+						}
+						
+						//demand
+						if(check_number(parseInt(update_page_content("ppp_idletime","get")),1,9999)==true){
+							alert(language_app.$t('config_conn_wan.str_wan_alert_ppp_idle_time'));
+							return false;
+						}
+						
+						//keepalive
+						if(check_number(parseInt(update_page_content("ppp_redialperiod","get")),20,180)==true){
+							alert(language_app.$t('config_conn_wan.str_wan_alert_ppp_keep_time'));
+							return false;
+						}
+						
+						//mtu
+						if(parseInt(mtu_mode)==1){
+							//compatible with pppoe ipv6, change the value from 576 to 1280
+							if(check_number(parseInt(update_page_content("id_wan_mtu","get")),1280,max_mtu)==true){
+								alert(language_app.$t('dashboard_parental_control.str_parental_invalid_data'));
+								update_page_content("id_wan_mtu","set","1280");
+								return false;
+							}
+						}
+						break;
+						
+					case "pptp":
+						var pptp_mode = $("input[name='sel_pptp_dhcp']:checked").val();
+						
+						if(pptp_mode == 1){//auto
+							;
+						}
+						else{//specify ip mode		
+							//ip address
+							if(update_page_content('id_wan_ipaddr','get')=="0.0.0.0" || update_page_content('id_wan_ipaddr','get')==""){
+								alert(language_app.$t('config_conn_wan.str_wan_alert_ip_input'));
+								return false;
+							}
+							if(check_number(parseInt(update_page_content("id_wan_ipaddr_0","get")),1,223)==true || check_number(parseInt(update_page_content("id_wan_ipaddr_3","get")),1,254)==true){
+								alert(language_app.$t('config_conn_wan.str_wan_alert_static_ip_invalid'));
+								return false;
+							}
+							
+							//netmask
+							if(update_page_content('id_wan_netmask','get')=="0.0.0.0" || update_page_content('id_wan_netmask','get')==""){
+								alert(language_app.$t('config_conn_wan.str_wan_alert_mask_input'));
+								return false;
+							}
+							if(check_netmask(update_page_content('id_wan_netmask','get'))== false){
+								alert(language_app.$t('config_conn_wan.str_wan_alert_mask_invalid'));
+								return false;
+							}
+							
+							//gateway
+							if(update_page_content('id_wan_pptp_gateway','get')=="0.0.0.0" || update_page_content('id_wan_pptp_gateway','get')==""){
+								alert(language_app.$t('config_conn_wan.str_wan_alert_gateway_input'));
+								return false;
+							}
+							if(check_number(parseInt(update_page_content("id_wan_pptp_gateway_0","get")),1,223)==true || check_number(parseInt(update_page_content("id_wan_pptp_gateway_3","get")),1,254)==true){
+								alert(language_app.$t('config_conn_wan.str_wan_alert_static_gateway_invalid'));
+								return false;
+							}
+							
+							//optional dns
+							if(parseInt(update_page_content("id_wan_pptp_dns0_1","get"))!=0 || parseInt(update_page_content("id_wan_pptp_dns0_2","get"))!=0){
+								if(check_number(parseInt(update_page_content("id_wan_pptp_dns0_0","get")),1,223)==true || check_number(parseInt(update_page_content("id_wan_pptp_dns0_3","get")),1,254)==true){
+									alert(language_app.$t('config_conn_wan.str_wan_alert_static_dns_invalid'));
+									return false;
+								}
+							}
+							if(parseInt(update_page_content("id_wan_pptp_dns1_1","get"))!=0 || parseInt(update_page_content("id_wan_pptp_dns1_2","get"))!=0){
+								if(check_number(parseInt(update_page_content("id_wan_pptp_dns1_0","get")),1,223)==true || check_number(parseInt(update_page_content("id_wan_pptp_dns1_3","get")),1,254)==true){
+									alert(language_app.$t('config_conn_wan.str_wan_alert_static_dns_invalid'));
+									return false;
+								}
+							}
+							if(parseInt(update_page_content("id_wan_pptp_dns2_1","get"))!=0 || parseInt(update_page_content("id_wan_pptp_dns2_2","get"))!=0){
+								if(check_number(parseInt(update_page_content("id_wan_pptp_dns2_0","get")),1,223)==true || check_number(parseInt(update_page_content("id_wan_pptp_dns2_3","get")),1,254)==true){
+									alert(language_app.$t('config_conn_wan.str_wan_alert_static_dns_invalid'));
+									return false;
+								}
+							}
+							
+							//conflict check
+							if(check_ip_conflict(update_page_content("id_wan_ipaddr","get"),update_page_content("id_wan_netmask","get"),database.Information.lan_ip_network,database.Information.guest_ip_network,
+							database.Information.wan_netmask_prefix,database.Information.lan_netmask_prefix,database.Information.guest_netmask_prefix,database.Information.wan_phy_netmask_prefix)==false)
+								return false;
+							
+						}
+						
+						//name
+						if($.trim($('#id_ppp_username').val()) == ''){
+							alert(language_app.$t('config_conn_wan.str_wan_alert_name_input'));
+							return false;
+						}
+						else{
+							if(check_ascii($.trim($('#id_ppp_username').val()))==false){
+								alert(language_app.$t('config_conn_wan.str_wan_alert_name'));
+								return false;
+							}
+							
+						}
+						
+						//pwd
+						if($.trim($('#id_ppp_passwd').val()) == ''){
+							alert(language_app.$t('config_conn_wan.str_wan_alert_password_input'));
+							return false;
+						}
+						else{
+							if(check_ascii($.trim($('#id_ppp_passwd').val()))==false){
+								alert(language_app.$t('config_conn_wan.str_wan_alert_name'));
+								return false;
+							}
+						}
+						
+						//server
+						if($.trim($('#id_pptp_server_ip').val()) == '' || $.trim($('#id_pptp_server_ip').val()) == '0.0.0.0'){
+							alert(language_app.$t('config_conn_wan.str_wan_alert_server_input'));
+							return false;
+						}
+						else{
+							if(check_number(parseInt(update_page_content("id_pptp_server_ip_0","get")),1,223)==true || check_number(parseInt(update_page_content("id_pptp_server_ip_3","get")),1,254)==true){
+								alert(language_app.$t('config_conn_wan.str_wan_alert_static_ip_invalid'));
+								return false;
+							}
+							
+						}
+						
+						//mtu
+						if(parseInt(mtu_mode)==1){
+							if(check_number(parseInt(update_page_content("id_wan_mtu","get")),1280,max_mtu)==true){
+								alert(language_app.$t('dashboard_parental_control.str_parental_invalid_data'));
+								update_page_content("id_wan_mtu","set","1280");
+								return false;
+							}
+						}
+						
+						break;
+						
+					case "l2tp":
+						//server
+						if($.trim($('#id_l2tp_server_ip').val()) == '' || $.trim($('#id_l2tp_server_ip').val()) == '0.0.0.0'){
+							alert(language_app.$t('config_conn_wan.str_wan_alert_server_input'));
+							return false;
+						}
+						else{
+							if(check_number(parseInt(update_page_content("id_l2tp_server_ip_0","get")),1,223)==true || check_number(parseInt(update_page_content("id_l2tp_server_ip_3","get")),1,254)==true){
+								alert(language_app.$t('config_conn_wan.str_wan_alert_static_ip_invalid'));
+								return false;
+							}
+							
+						}
+						//name
+						if($.trim($('#id_ppp_username').val()) == ''){
+							alert(language_app.$t('config_conn_wan.str_wan_alert_name_input'));
+							return false;
+						}
+						else{
+							if(check_ascii($.trim($('#id_ppp_username').val()))==false){
+								alert(language_app.$t('config_conn_wan.str_wan_alert_name'));
+								return false;
+							}
+							
+						}
+						//pwd
+						if($.trim($('#id_ppp_passwd').val()) == ''){
+							alert(language_app.$t('config_conn_wan.str_wan_alert_password_input'));
+							return false;
+						}
+						else{
+							if(check_ascii($.trim($('#id_ppp_passwd').val()))==false){
+								alert(language_app.$t('config_conn_wan.str_wan_alert_name'));
+								return false;
+							}
+						}
+						//demand
+						if(check_number(parseInt(update_page_content("ppp_idletime","get")),1,9999)==true){
+							alert(language_app.$t('config_conn_wan.str_wan_alert_ppp_idle_time'));
+							return false;
+						}
+						
+						//keepalive
+						if(check_number(parseInt(update_page_content("ppp_redialperiod","get")),20,180)==true){
+							alert(language_app.$t('config_conn_wan.str_wan_alert_ppp_keep_time'));
+							return false;
+						}
+						
+						//mtu
+						if(parseInt(mtu_mode)==1){
+							if(check_number(parseInt(update_page_content("id_wan_mtu","get")),576,max_mtu)==true){
+								alert(language_app.$t('config_conn_wan.str_wan_alert_mtu3'));
+								update_page_content("id_wan_mtu","set","576");
+								return false;
+							}
+						}
+							
+						break;
+						
+					case "auto"://bridge mode
+						var data = update_page_content('bridge_mode_sel','get','value');
+						console.log(data);
+						if(data == "dhcp"){
+							;
+						}
+						else{
+							//ip address
+							if(update_page_content('id_switch_ipaddr','get')=="0.0.0.0" || update_page_content('id_switch_ipaddr','get')==""){
+								alert(language_app.$t('config_conn_wan.str_wan_alert_ip_input'));
+								return false;
+							}
+							if(check_number(parseInt(update_page_content("id_switch_ipaddr_0","get")),1,223)==true || check_number(parseInt(update_page_content("id_switch_ipaddr_3","get")),1,254)==true){
+								alert(language_app.$t('config_conn_wan.str_wan_alert_static_ip_invalid'));
+								return false;
+							}
+							
+							//netmask
+							if(update_page_content('id_switch_netmask','get')=="0.0.0.0" || update_page_content('id_switch_netmask','get')==""){
+								alert(language_app.$t('config_conn_wan.str_wan_alert_mask_input'));
+								return false;
+							}
+							if(check_netmask(update_page_content('id_switch_netmask','get'))== false){
+								alert(language_app.$t('config_conn_wan.str_wan_alert_mask_invalid'));
+								return false;
+							}
+							
+							//gateway
+							if(update_page_content('id_switch_gateway','get')=="0.0.0.0" || update_page_content('id_switch_gateway','get')==""){
+								alert(language_app.$t('config_conn_wan.str_wan_alert_gateway_input'));
+								return false;
+							}
+							if(check_number(parseInt(update_page_content("id_switch_gateway_0","get")),1,223)==true || check_number(parseInt(update_page_content("id_switch_gateway_3","get")),1,254)==true){
+								alert(language_app.$t('config_conn_wan.str_wan_alert_static_gateway_invalid'));
+								return false;
+							}
+							/*
+							//we dont check use the conflict check for bridge mode
+							if(check_ip_conflict(update_page_content("id_switch_ipaddr","get"),update_page_content("id_switch_netmask","get"),database.Information.lan_ip_network,database.Information.guest_ip_network)==false)
+								return false;
+							*/
+						}
+						if($.trim($('#id_machine_name').val()) == ''){
+							alert(language_app.$t('dashboard_configuration.str_lan_alert_name_require'));
+							return false;
+						}
+						
+						if(check_name_wo_underline($.trim($('#id_machine_name').val()))==false){
+							alert(language_app.$t('dashboard_parental_control.str_parental_invalid_data'));
+							return false;
+						}
+						
+						break;
+						
+					case "wbridge"://wireless bridge mode
+							var auth_mode = update_page_content('id_wbridge_security_mode','get');
+							console.log(auth_mode);
+							if($.trim($('#id_wbridge_ssid').val()) == ''){
+								alert(language_app.$t('config_conn_wan.str_wan_alert_wbridge_ssid'));
+								return false;
+							}
+							if(auth_mode != "Disabled"){
+								if($.trim($('#id_wbridge_wpa_psk').val()) == ''){
+									alert(language_app.$t('config_conn_wan.str_wan_alert_wbridge_pwd'));
+									return false;
+								}
+							}
+						break;
+						
+					default:
+						return false;
+				}
+				return true;
+            }
+			else{
+				return false;
+			}
+		}
+		
+		function check_ip_conflict(current_wan_ip,current_wan_netmask,lan_ip_network,guest_ip_network, wan_prefix,lan_prefix,guest_prefix,phy_prefix)
+		{
+			if(current_wan_ip != ""){
+				var status_ip_conflict = 0;
+				var ip_array = current_wan_ip.split(".");
+				var mask_array = current_wan_netmask.split(".");
+				var network_array = new Array();
+				for(var i=0;i<4;i++){
+					network_array[i] = (ip_array[i] & mask_array[i]);
+				}
+				var network_str = network_array[0]+"."+network_array[1]+"."+network_array[2]+"."+network_array[3];
+				
+				/*
+				console.log("wan_ip_network="+network_str);
+				console.log("lan_ip_network="+lan_ip_network);
+				console.log("guest_ip_network="+guest_ip_network);
+				*/
+				
+				if((lan_ip_network !== undefined) &&  (lan_ip_network != "")){
+					console.log("check wan with lan ip");
+					if(check_conflict_in_network_address(network_str,wan_prefix,lan_ip_network,lan_prefix) == 1)
+						status_ip_conflict = 1;
+				}
+				if((guest_ip_network !== undefined) && (guest_ip_network != "")){
+					console.log("check wan with guest network ip");
+					if(check_conflict_in_network_address(network_str,wan_prefix,guest_ip_network,guest_prefix) == 1)
+						status_ip_conflict = 2;
+				}
+				
+				switch (status_ip_conflict) {
+					case 1:
+						alert(language_app.$t('config_conn_wan.str_wan_alert_ip_conflict1'));
+						break;
+					case 2:
+						alert(language_app.$t('config_conn_wan.str_wan_alert_ip_conflict2'));
+						break;
+					case 0:
+						break;
+				}
+
+				if(status_ip_conflict == 0)
+					return true;
+				else
+					return false;
+			}
+			else
+				return true;
+		}
+		
+		function check_changed()
+		{
+			if($('#language_setting').serialize()==$('#language_setting').data('serialize')){
+				alert(language_app.$t('block_page.str_config_nochange'));
+				console.log("Form not changed");
+				return 1;
+			}
+			else{
+				console.log("Form changed");
+				return 0;
+			}
+		}		
+		
+		$(function() {
+			// Terry, checking superuser
+			if ( (0 == get_superuser_flag()) )
+				window.location.href = window.location.href.replace('set_wan', 'set_lan');
+			
+			$("#loader").show();
+			common_get_data("get",init_get_success_callback);
+			
+			//mount event on the button
+			$("#btnSave").click(function(){
+				//remove onclick="loader()"
+				//we need combine each editor box ip to one editor for cgi
+				combine_update_ip_data();
+				
+				//check the form data requirement
+				var check_result = check_requirement();
+				if(check_result == false)
+					return;
+				
+				if(check_changed() == 0){
+					var form_data = make_jsondata_from_form('language_setting','set');
+					console.log(form_data);
+					common_set_data(form_data,save_success_callback,save_error_callback_bridge);
+					$("#loader").show();
+				}
+			});
+
+			$("#id_mtu_enable").change(function(){
+				
+				var data = update_page_content('id_mtu_enable','get');
+				update_page_content('id_optional_mtu','set',data);
+				
+				var wan_setting_type = $("input[name='wan_proto']:checked").val();
+				
+				if(data=="Auto"){
+					var target_mtu;
+					var i=0;
+					for(i=0; i<wan_mtu_mapping_table.length ; i++){
+						if(wan_setting_type == wan_mtu_mapping_table[i].wan_type){
+							target_mtu = wan_mtu_mapping_table[i].wan_mtu;
+							break;
+						}
+					}
+					if(i >= wan_mtu_mapping_table.length)
+						target_mtu = "1500"
+					
+					console.log(wan_setting_type + " : " +target_mtu);
+					update_page_content('id_wan_mtu','set',target_mtu);
+					$("#id_wan_mtu").prop("disabled", true);
+				}
+				else{
+					$("#id_wan_mtu").prop("disabled", false);
+				}
+			});
+			
+			mount_radio_update_event();
+			
+			$("#bridge_mode_sel").change(function(){
+				//onchange="SelBridgeDhcp(this.value);"
+				var data_str = update_page_content('bridge_mode_sel','get');
+				var data_value = update_page_content('bridge_mode_sel','get','value');
+				//console.log(data_str);
+				//console.log(data_value);
+				update_page_content("id_bridge_mode_sel_str","set",data_str);
+				if(data_value == "dhcp"){
+					disable_bridge_setting();
+				}
+				else{
+					enable_bridge_setting();
+				}
+			});
+			
+			$('#id_wbridge_security_mode').change(function() {
+				var select_data = this.value;
+				update_page_content('id_show_wbridge_security_mode','set',update_page_content('id_wbridge_security_mode','get'));
+				switch(select_data) {
+					case 'OPEN':
+						$('#passphrase').hide();
+						break;
+					case 'WPA2PSK':
+					case 'WPAPSK':
+						$('#passphrase').show();
+						$("#id_wbridge_wpa_psk").prop("disabled", false);
+						break;
+					default:
+						break;
+				}
+			});	
+
+			$('#id_wbridge_band1').click(function() {
+				update_page_content("id_wbridge_band1","set");
+				update_page_content("id_wbridge_band2","clear");
+			});
+
+			$('#id_wbridge_band2').click(function() {
+				update_page_content("id_wbridge_band2","set");
+				update_page_content("id_wbridge_band1","clear");
+			});
+			
+			
+			$('#btnCancel').click(function() {
+				//onclick="document.location.reload(true)"
+				location.reload();
+			});
+		});
+	</script>
+</head>
+
+<body onload="parent.location.hash='wan'" class="modal-open">
+    <form id="language_setting" name="status">
+		<input type="hidden" id="id_csrf_token_value" value="" name="csrf_token_value">
+		
+        <center>
+            <div id="currentPage">wan</div>
+            <div class="container content-t">
+                <div class="row content-color">
+					<!--Top Menu-->
+					<div class="container nav-fixtop">
+						<div id="mobile-bar">
+							<a class="menu-button c_page_menuButton"></a>
+							<a class="logo"></a>
+						</div>
+						<div id="header">
+							<div class="row">
+								<div class="col-md-12 col-sm-12 col-xs-12">
+									<div style="height: 10px; margin-left: 200px;">&nbsp;</div>
+									<div class="text-right" style="height: 20px; line-height: 1.3;">
+										<div class="log_in"></div><a class="Logout" href="javascript:logout(1)"><span v-html="$t('page_top_menu.str_logout')"></span></a>
+									</div>
+									<div style="height: 10px">&nbsp;</div>
+								</div>
+								<div class="col-md-12 col-sm-12 col-xs-12" style="height:15px">
+									<p class="brand-Version"><span v-html="$t('page_top_menu.str_version')"></span>:<span id="id_common_device_fw_version"></span>
+									</p>
+									<div style="height: 10px">&nbsp;</div>
+								</div>
+								<!--#exec cmd=". /sbin/update_brandlogo_hyperlink.sh"-->
+								<div class="col-md-9 col-sm-8 col-xs-6" style="height:22px">
+									<p class="brand-Name"> AX1800 Gigabit WiFi Router<span class="brand-ModelName"></span></p>
+								</div>
+								<div class="col-md-12 col-sm-12 col-xs-12">
+									<div style="height: 15px">&nbsp;</div>
+								</div>
+							</div>
+						</div>
+						<div class="row first-Menu" style="height:40px" style="display:none">
+							<div class="c_page_top_dashboard" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4" href="dh_devinfo.html">
+								<span v-html="$t('page_top_menu.str_dashboard')"></span></a>
+							</div>
+							<div class="c_page_top_configuration" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4 first-Menu-Sel" href="set_wan.html">
+								<span v-html="$t('page_top_menu.str_settings')"></span></a>
+							</div>
+							<div class="c_page_top_config_storage" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4 " href="usb_ftp_server.html">
+								<span v-html="$t('page_top_menu.str_usb_storage')"></span></a>
+							</div>
+						</div>
+					</div>
+
+					<!--Left Menu-->
+                    <div class="col-md-left" id="leftarea">
+                        <div id="leftMenu" class="left-menu">
+                            <nav class="nav navbar-default navbar-static-side" role="navigation">
+                                <div class="sidebar-collapse">
+                                    <ul class="nav__list nav metismenu" id="side-menu">
+                                        <li class="c_page_left_config_connectivity" style="display:none">
+                                            <input id="connectivity" type="radio" name="toggle" checked/>
+                                            <label for="connectivity" class="top-menu-link ">
+                                                <span class="fa fa-angle-right left-menu-tri "></span>
+                                                <span v-html="$t('config_page_left_menu.str_connectivity')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_connectivity_wan" id="wan" style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected submenu-selected" href="set_wan.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_wan')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_connectivity_config" id="configuration"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_lan.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_lan')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_connectivity_vlan" id="vlan"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_vlan.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_vlan')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_connectivity_mac" id="mac"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_mac_clone.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_mac_clone')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                        <li class="c_page_left_config_wifi" style="display:none">
+                                            <input id="wifi" type="radio" name="toggle" />
+                                            <label for="wifi" class="top-menu-link">
+                                                <span class="fa fa-angle-right left-menu-tri"></span>
+                                                <span v-html="$t('config_page_left_menu.str_wifi')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_wifi_basicWireless" id="basicWireless"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected"
+                                                            href="set_basic_wifi.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_wifi_basic_settings')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_wifi_guestAccess" id="guestAccess"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_guest.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_wifi_guest_network')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_wifi_wifiBeamforming" id="wifiBeamforming"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_adv_wifi.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_wifi_beamforming')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                        <li class="c_page_left_config_security" style="display:none">
+                                            <input id="security" type="radio" name="toggle"/>
+                                            <label for="security" class="top-menu-link">
+                                                <span class="fa fa-angle-right left-menu-tri"></span>
+                                                <span v-html="$t('config_page_left_menu.str_security')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_security_firewall" id="firewall"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected"
+                                                            href="set_firewall.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_firewall')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_wifi_macFilter" id="macFilter"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_wifi_filter.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_wireless_mac_filter')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_security_urlFilter" id="url_filter"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_url_filter.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_url_filtering')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_ddns" id="ddns"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_ddns.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_ddns')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_DMZ" id="DMZ"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_dmz.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_dmz')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_administration_gateway" id="gateway"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_upnp.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_UPnP')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_portForwarding" id="portForwarding"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_portfwd.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_port_forwarding')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_qos" id="qos"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_qos.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_qos')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                        <li class="c_page_left_config_administration" style="display:none">
+                                            <input id="administration" type="radio" name="toggle" />
+                                            <label for="administration" class="top-menu-link">
+                                                <span class="fa fa-angle-right left-menu-tri"></span>
+                                                <span v-html="$t('config_page_left_menu.str_device_management')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_administration_admin" id="admin"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected"
+                                                            href="set_system.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_system_settings')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_password" id="password"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_password.html">
+														<span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+														<span v-html="$t('config_page_left_menu.str_device_management_login_password')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_management" id="management"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_mgmt.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_management')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_troubleshooting_diagnostics" id="ping"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_ping_test.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_ping_test')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_troubleshooting_log" id="log" style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_log.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_log')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_administration_cwmp" id="cwmp"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected " href="set_cwmp.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span>CWMP</span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_backup" id="backup"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_backup_restore.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_backup_restore')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_reset" id="reset"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_reboot_reset.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_reboot_reset')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_firmware" id="firmware"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected " href="set_firmware.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_update')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </nav>
+                        </div>
+                    </div>
+					
+					<!--Main-->
+                    <div style="overflow:auto; height:100%">
+                        <div class="col-md-right expand-transition" id="rightContent">                 
+                            <div class="right-content wan">
+                                <div class="table-title" v-html="$t('config_conn_wan.str_wan_subtitle1')"></div>
+                                <hr class="table-title-underline"> &nbsp;&nbsp;
+                                <div class="radio "><span class="internetSetupRadioBtn checked"><input type="radio" id="id_wantype_dhcp" name="wan_proto" value="dhcp" onclick="SelWAN(this.form);update_checked(this.value, this)" checked="checked"></span></div><span class="radiostd radioSpan" v-html="$t('config_conn_wan.str_wan_dhcp')">Automatic Configuration - DHCP</span>
+                                <div class="radio "><span class="internetSetupRadioBtn "><input type="radio" id="id_wantype_static" name="wan_proto" value="static" onclick="SelWAN(this.form);update_checked(this.value, this)"></span></div><span class="radiostd radioSpan" v-html="$t('config_conn_wan.str_wan_static')">Static IP</span>
+                                <div class="radio "><span class="internetSetupRadioBtn "><input type="radio" id="id_wantype_pppoe" name="wan_proto" value="pppoe" onclick="SelWAN(this.form);update_checked(this.value, this)"></span></div><span class="radiostd radioSpan" v-html="$t('config_conn_wan.str_wan_pppoe')">PPPoE</span>
+                                <div class="radio "><span class="internetSetupRadioBtn "><input type="radio" id="id_wantype_pptp" name="wan_proto" value="pptp" onclick="SelWAN(this.form);update_checked(this.value, this)"></span></div><span class="radiostd radioSpan" v-html="$t('config_conn_wan.str_wan_pptp')">PPTP</span>
+                                <div class="radio "><span class="internetSetupRadioBtn "><input type="radio" id="id_wantype_l2tp" name="wan_proto" value="l2tp" onclick="SelWAN(this.form);update_checked(this.value, this)"></span></div><span class="radiostd radioSpan" v-html="$t('config_conn_wan.str_wan_l2tp')">L2TP</span>
+                                <div class="radio "><span class="internetSetupRadioBtn "><input type="radio" id="id_wantype_auto" name="wan_proto" value="auto" onclick="SelWAN(this.form);update_checked(this.value, this)"></span></div><span class="radiostd radioSpan" v-html="$t('config_conn_wan.str_wan_bridge')">Bridge Mode</span>
+                                <!--#exec cmd=". /sbin/update_wireless_bridge_for_gui_001.sh"-->
+								<table class="table table-info">
+                                    <tbody>
+                                        <tr id="trpptpdhcp" style="display: none;">
+                                            <td colspan="2">
+                                                <div class="radio ">
+                                                    <span class="selpptpmode checked">
+                                                        <input id="id_sel_pptp_dhcp_1" type="radio" name="sel_pptp_dhcp" value="1" onclick="selpptpmode(this, this.value)" checked="checked">
+                                                    </span>
+                                                </div>
+                                                <span class="radiostd" v-html="$t('config_conn_wan.str_wan_pptp_option_obtain')"></span>
+                                            </td>
+                                        </tr>
+                                        <tr id="trpptpstaticip" style="display: none;">
+                                            <td colspan="2">
+                                                <div class="radio ">
+                                                    <span class="selpptpmode ">
+                                                        <input id="id_sel_pptp_dhcp_0" type="radio" name="sel_pptp_dhcp" value="0" onclick="selpptpmode(this, this.value)">
+                                                    </span>
+                                                </div>
+                                                <span class="radiostd" v-html="$t('config_conn_wan.str_wan_pptp_option_specify')"></span>
+                                            </td>
+                                        </tr>
+                                        <tr id="trinderipaddr" style="display: none;">
+                                            <td v-html="$t('config_conn_wan.str_wan_pptp_ip')"></td>
+                                            <td>
+												<input id="id_wan_ipaddr" type="hidden" class="num staticTextBox" maxlength="15"style="width:160px" value="" name="wan_ipaddr">
+                                                <input id="id_wan_ipaddr_0" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_ipaddr_0" value="" disabled=""> .
+                                                <input id="id_wan_ipaddr_1" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_ipaddr_1" value="" disabled=""> .
+                                                <input id="id_wan_ipaddr_2" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_ipaddr_2" value="" disabled=""> .
+                                                <input id="id_wan_ipaddr_3" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_ipaddr_3" value="" disabled="">
+											</td>
+                                        </tr>
+                                        <tr id="trsubmask" style="display: none;">
+                                            <td v-html="$t('config_conn_wan.str_wan_pptp_mask')"></td>
+                                            <td>
+												<input id="id_wan_netmask" type="hidden" class="num staticTextBox" maxlength="15"style="width:160px" value="" name="wan_netmask">
+                                                <input id="id_wan_netmask_0" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_netmask_0" value="" disabled=""> .
+                                                <input id="id_wan_netmask_1" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_netmask_1" value="" disabled=""> .
+                                                <input id="id_wan_netmask_2" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_netmask_2" value="" disabled=""> .
+                                                <input id="id_wan_netmask_3" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_netmask_3" value="" disabled="">
+
+											</td>
+                                        </tr>
+                                        <tr id="trgateway" style="display: none;">
+                                            <td v-html="$t('config_conn_wan.str_wan_pptp_gateway')"></td>
+                                            <td>
+												<input id="id_wan_gateway" type="hidden" class="num staticTextBox" maxlength="15"style="width:160px" value="" name="wan_gateway">
+                                                <input id="id_wan_gateway_0" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_gateway_0" value="" disabled=""> .
+                                                <input id="id_wan_gateway_1" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_gateway_1" value="" disabled=""> .
+                                                <input id="id_wan_gateway_2" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_gateway_2" value="" disabled=""> .
+                                                <input id="id_wan_gateway_3" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_gateway_3" value="" disabled="">
+											</td>
+                                        </tr>
+                                        <tr id="trdns" style="display: none;">
+                                            <td v-html="$t('config_conn_wan.str_wan_static_dns1')"></td>
+                                            <td>
+												<input type="hidden" class="num staticTextBox" maxlength="15"style="width:160px" value="" name="wan_dns1" id="id_wan_dns1">
+                                                <input type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_dns0_0" value="" id="static_dns00" disabled=""> .
+                                                <input type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_dns0_1" value="" id="static_dns01" disabled=""> .
+                                                <input type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_dns0_2" value="" id="static_dns02" disabled=""> .
+                                                <input type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_dns0_3" value="" id="static_dns03" disabled="">
+											</td>
+                                        </tr>
+                                        <tr id="trdns1" style="display: none;">
+                                            <td v-html="$t('config_conn_wan.str_wan_static_dns2')"></td>
+                                            <td>
+												<input type="hidden" class="num staticTextBox" maxlength="15"style="width:160px" value="" name="wan_dns2" id="id_wan_dns2">
+                                                <input type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_dns1_0" value="" id="static_dns10" disabled=""> .
+                                                <input type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_dns1_1" value="" id="static_dns11" disabled=""> .
+                                                <input type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_dns1_2" value="" id="static_dns12" disabled=""> .
+                                                <input type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_dns1_3" value="" id="static_dns13" disabled="">
+
+											</td>
+                                        </tr>
+                                        <tr id="trdns2" style="display: none;">
+                                            <td v-html="$t('config_conn_wan.str_wan_static_dns3')"></td>
+                                            <td>
+												<input type="hidden" class="num staticTextBox" maxlength="15"style="width:160px" value="" name="wan_dns3" id="id_wan_dns3">
+                                                <input type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_dns2_0" value="" id="static_dns20" disabled=""> .
+                                                <input type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_dns2_1" value="" id="static_dns21" disabled=""> .
+                                                <input type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_dns2_2" value="" id="static_dns22" disabled=""> .
+                                                <input type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_dns2_3" value="" id="static_dns23" disabled="">
+											</td>
+                                        </tr>
+                                        <tr id="trdefgateway" style="display: none;">
+                                            <td v-html="$t('config_conn_wan.str_wan_pptp_gateway')"></td>
+                                            <td>
+												<input id="id_wan_pptp_gateway" type="hidden" class="num staticTextBox" maxlength="15"style="width:160px" value="" name="wan_pptp_gateway">
+                                                <input id="id_wan_pptp_gateway_0" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_pptp_gateway_0" value="192" disabled=""> .
+                                                <input id="id_wan_pptp_gateway_1" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_pptp_gateway_1" value="168" disabled=""> .
+                                                <input id="id_wan_pptp_gateway_2" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_pptp_gateway_2" value="1" disabled=""> .
+                                                <input id="id_wan_pptp_gateway_3" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_pptp_gateway_3" value="254" disabled="">
+											</td>
+                                        </tr>
+                                        <tr id="trpptpdns1" style="display: none;">
+                                            <td v-html="$t('config_conn_wan.str_wan_pptp_dns1')"></td>
+                                            <td>
+												<input id="id_wan_pptp_dns0" type="hidden" class="num staticTextBox" maxlength="15"style="width:160px" value="" name="wan_pptp_dns0">
+                                                <input id="id_wan_pptp_dns0_0" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_pptp_dns0_0" value="0" disabled=""> .
+                                                <input id="id_wan_pptp_dns0_1" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_pptp_dns0_1" value="0" disabled=""> .
+                                                <input id="id_wan_pptp_dns0_2" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_pptp_dns0_2" value="0" disabled=""> .
+                                                <input id="id_wan_pptp_dns0_3" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_pptp_dns0_3" value="0" disabled="">
+											</td>
+                                        </tr>
+                                        <tr id="pptpdns2" style="display: none;">
+                                            <td v-html="$t('config_conn_wan.str_wan_pptp_dns2')"></td>
+                                            <td>
+												<input id="id_wan_pptp_dns1" type="hidden" class="num staticTextBox" maxlength="15"style="width:160px" value="" name="wan_pptp_dns1">
+                                                <input id="id_wan_pptp_dns1_0" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_pptp_dns1_0" value="0" disabled=""> .
+                                                <input id="id_wan_pptp_dns1_1" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_pptp_dns1_1" value="0" disabled=""> .
+                                                <input id="id_wan_pptp_dns1_2" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_pptp_dns1_2" value="0" disabled=""> .
+                                                <input id="id_wan_pptp_dns1_3" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_pptp_dns1_3" value="0" disabled="">
+											</td>
+                                        </tr>
+                                        <tr id="pptpdns3" style="display: none;">
+                                            <td v-html="$t('config_conn_wan.str_wan_pptp_dns3')"></td>
+                                            <td>
+												<input id="id_wan_pptp_dns2" type="hidden" class="num staticTextBox" maxlength="15"style="width:160px" value="" name="wan_pptp_dns2">
+                                                <input id="id_wan_pptp_dns2_0" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_pptp_dns2_0" value="0" disabled=""> .
+                                                <input id="id_wan_pptp_dns2_1" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_pptp_dns2_1" value="0" disabled=""> .
+                                                <input id="id_wan_pptp_dns2_2" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_pptp_dns2_2" value="0" disabled=""> .
+                                                <input id="id_wan_pptp_dns2_3" type="text" class="num staticTextBox" maxlength="3" style="width:100px" name="wan_pptp_dns2_3" value="0" disabled="">
+											</td>
+                                        </tr>
+                                        <tr id="class" style="display: none;">
+                                            <td colspan="2">
+                                                <hr class="table-title-underline">
+                                            </td>
+                                        </tr>
+                                        <tr id="trgateway1" style="display: none;">
+                                            <td v-html="$t('config_conn_wan.str_wan_pptp_server')"></td>
+                                            <td>
+												<input id="id_pptp_server_ip" type="hidden" class="num " maxlength="15"style="width:160px" value="" name="pptp_server_ip">
+												<input id="id_pptp_server_ip_0" type="text" class="num " maxlength="3" style="width:100px" name="pptp_server_ip_0" value="0" > .
+                                                <input id="id_pptp_server_ip_1" type="text" class="num " maxlength="3" style="width:100px" name="pptp_server_ip_1" value="0" > .
+                                                <input id="id_pptp_server_ip_2" type="text" class="num " maxlength="3" style="width:100px" name="pptp_server_ip_2" value="0" > .
+                                                <input id="id_pptp_server_ip_3" type="text" class="num " maxlength="3" style="width:100px" name="pptp_server_ip_3" value="0" >
+											</td>
+                                        </tr>
+                                        <tr id="trsrvipaddr" style="display: none;">
+                                            <td v-html="$t('config_conn_wan.str_wan_l2tp_server')"></td>
+                                            <td>
+												<input id="id_l2tp_server_ip" type="hidden" class="num l2tpTextbox" maxlength="15" style="width:215px" value="" name="l2tp_server_ip">
+                                                <input id="id_l2tp_server_ip_0" type="text" class="num" style="width: 100px;" maxlength="3" name="l2tp_server_ip_0" value="0"> .
+                                                <input id="id_l2tp_server_ip_1" type="text" class="num" style="width: 100px;" maxlength="3" name="l2tp_server_ip_1" value="0"> .
+                                                <input id="id_l2tp_server_ip_2" type="text" class="num" style="width: 100px;" name="l2tp_server_ip_2" value="0"> .
+                                                <input id="id_l2tp_server_ip_3" type="text" class="num" style="width: 100px;" name="l2tp_server_ip_3" value="0">
+											</td>
+                                        </tr>
+                                        <tr id="trusrname1" style="display: none;">
+                                            <td v-html="$t('config_conn_wan.str_wan_pppoe_user')"></td>
+                                            <td>
+                                                <input id="id_ppp_username" type="text" maxlength="63" size="26" name="ppp_username" value="" class=" ">
+                                            </td>
+                                        </tr>
+                                        <tr id="trpasswd" style="display: none;">
+                                            <td v-html="$t('config_conn_wan.str_wan_pppoe_pwd')"></td>
+                                            <td>
+                                                <input id="id_ppp_passwd" type="password" maxlength="63" size="26" name="ppp_passwd" value="" class=" ">
+                                            </td>
+                                        </tr>
+                                        <tr id="trsrvname" style="display: none;">
+                                            <td v-html="$t('config_conn_wan.str_wan_pppoe_service')"></td>
+                                            <td>
+                                                <input id="id_ppp_service" type="text" maxlength="63" size="26" name="ppp_service" value="" class="pppoeTextBox" disabled="">
+                                            </td>
+                                        </tr>
+                                        <tr id="trconndemand" style="display: none;">
+                                            <td colspan="2">
+                                                <div class="radio empty"><span class="pppoeDemand "><input id="id_ppp_demand_1" type="radio" name="ppp_demand" value="1" onclick="pppoeDemand(this, this.value)"></span></div>
+                                                <span v-html="$t('config_conn_wan.str_wan_pppoe_connect_before')"></span>
+                                                <input type="text" class="num" maxlength="4" style="width:120px" id="ppp_idletime" name="ppp_idletime" value="15" disabled="">
+                                                <span v-html="$t('config_conn_wan.str_wan_pppoe_connect_after')"></span>
+                                            </td>
+                                        </tr>
+                                        <tr id="trkeepalive" style="display: none;">
+                                            <td colspan="2">
+                                                <div class="radio empty"><span class="pppoeDemand checked"><input id="id_ppp_demand_0" type="radio" name="ppp_demand" value="0" onclick="pppoeDemand(this, this.value)"></span></div>
+                                                <span v-html="$t('config_conn_wan.str_wan_pppoe_keep_before')"></span>
+                                                <input type="text" class="num" maxlength="4" style="width:120px" id="ppp_redialperiod" name="ppp_redialperiod" value="30">
+                                                <span v-html="$t('config_conn_wan.str_wan_pppoe_keep_after')"></span>
+                                            </td>
+                                        </tr>
+										<!--#exec cmd=". /sbin/update_wireless_bridge_for_gui_002.sh"-->
+                                        <tr id="trbridge" style="display: none;">
+                                            <td v-html="$t('config_conn_wan.str_wan_bridge')"></td>
+                                            <td>
+                                                <div class="selector"><span class="selectSpanBM"><p id="id_bridge_mode_sel_str" v-html="$t('config_conn_wan.str_wan_pptp_option_obtain')"></p></span>
+                                                    <select class="selectOption valid untouched pristine" id="bridge_mode_sel" name="bridge_mode_sel">
+                                                        <option value="dhcp" selected="" v-html="$t('config_conn_wan.str_wan_pptp_option_obtain')"></option>
+                                                        <option value="static" v-html="$t('config_conn_wan.str_wan_pptp_option_specify')"></option>
+                                                    </select>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr id="tripaddr" style="display: none;">
+                                            <td v-html="$t('config_conn_wan.str_wan_bridge_ip')"></td>
+                                            <td>
+												<input id="id_switch_ipaddr" type="hidden" class="num bridgeTextbox" maxlength="15"style="width:160px" value="" name="switch_ipaddr">
+                                                <input id="id_switch_ipaddr_0" type="text" class="num bridgeTextbox wbTextbox" maxlength="3"style="width:100px" value="0" name="switch_ipaddr_0"> .
+                                                <input id="id_switch_ipaddr_1"type="text" class="num bridgeTextbox wbTextbox" maxlength="3" style="width:100px" value="0" name="switch_ipaddr_1"> .
+                                                <input id="id_switch_ipaddr_2"type="text" class="num bridgeTextbox wbTextbox" maxlength="3" style="width:100px" value="0" name="switch_ipaddr_2"> .
+                                                <input id="id_switch_ipaddr_3"type="text" class="num bridgeTextbox wbTextbox" maxlength="3" style="width:100px" value="0" name="switch_ipaddr_3">
+											</td>
+                                        </tr>
+                                        <tr id="submask1" style="display: none;">
+                                            <td v-html="$t('config_conn_wan.str_wan_bridge_mask')"></td>
+                                            <td>
+												<input id="id_switch_netmask" type="hidden" class="num bridgeTextbox" maxlength="15"style="width:160px" value="" name="switch_netmask">
+                                                <input id="id_switch_netmask_0" type="text" class="num bridgeTextbox wbTextbox" maxlength="3" style="width:100px" value="0" name="switch_netmask_0" > .
+                                                <input id="id_switch_netmask_1" type="text" class="num bridgeTextbox wbTextbox" maxlength="3" style="width:100px" value="0" name="switch_netmask_1" > .
+                                                <input id="id_switch_netmask_2" type="text" class="num bridgeTextbox wbTextbox" maxlength="3" style="width:100px" value="0" name="switch_netmask_2" > .
+                                                <input id="id_switch_netmask_3" type="text" class="num bridgeTextbox wbTextbox" maxlength="3" style="width:100px" value="0" name="switch_netmask_3" >
+											</td>
+                                        </tr>
+                                        <tr id="trdefgateway1" style="display: none;">
+                                            <td v-html="$t('config_conn_wan.str_wan_bridge_gateway')"></td>
+                                            <td>
+												<input id="id_switch_gateway" type="hidden" class="num bridgeTextbox" maxlength="15"style="width:160px" value="" name="switch_gateway">
+                                                <input id="id_switch_gateway_0" type="text" class="num bridgeTextbox" maxlength="3" style="width:100px" value="0" name="switch_gateway_0" > .
+                                                <input id="id_switch_gateway_1" type="text" class="num bridgeTextbox" maxlength="3" style="width:100px" value="0" name="switch_gateway_1" > .
+                                                <input id="id_switch_gateway_2" type="text" class="num bridgeTextbox" maxlength="3" style="width:100px" value="0" name="switch_gateway_2" > .
+                                                <input id="id_switch_gateway_3" type="text" class="num bridgeTextbox" maxlength="3" style="width:100px" value="0" name="switch_gateway_3" >
+											</td>
+                                        </tr>
+                                        <tr id="trroutename" style="display: none;">
+                                            <td v-html="$t('config_conn_wan.str_wan_bridge_name')"></td>
+                                            <td>
+                                                <input type="text" maxlength="15" size="17" id="id_machine_name" name="machine_name" value="">
+                                            </td>
+                                        </tr>
+                                        <!-- 2011-11-17 add MTU (default: 1500) to "ds-liste" mode (G8 spec) -->
+                                    </tbody>
+                                </table>
+                                <div id="lefe" style="">
+                                    <div class="table-title" v-html="$t('config_conn_wan.str_wan_subtitle2')"></div>
+                                    <hr class="table-title-underline">
+                                </div>
+                                <table class="table table-info">
+                                    <tbody>
+                                        <tr id="trhostname" style="">
+                                            <td v-html="$t('config_conn_wan.str_wan_option_host')">Host Name</td>
+                                            <td>
+                                                <input id="id_wan_hostname" type="text" maxlength="39" size="26" name="wan_hostname" value="">
+                                            </td>
+                                        </tr>
+                                        <tr id="trdomainname" style="">
+                                            <td v-html="$t('config_conn_wan.str_wan_option_domain')">Domain Name</td>
+                                            <td>
+                                                <input id="id_wan_domain" type="text" maxlength="63" name="wan_domain" size="26" value="">
+                                            </td>
+                                        </tr>
+                                        <tr id="trmtu" style="">
+                                            <td v-html="$t('config_conn_wan.str_wan_option_mtu')">MTU</td>
+                                            <td>
+                                                <div class="selector"><span class="selectSpan"><p id="id_optional_mtu">Auto</p></span>
+													<!--onchange="SelMTU(this.form);update_selected(this.name)"-->
+													<select class="selectOption valid untouched pristine" id="id_mtu_enable" name="mtu_enable">
+														<option value="0" selected="">Auto</option>
+														<option value="1">Manual</option>
+													</select>
+												</div>
+                                            </td>
+                                        </tr>
+                                        <tr id="trmtusize" style="">
+                                            <td v-html="$t('config_conn_wan.str_wan_option_size')">Size</td>
+                                            <td>
+                                                <input id="id_wan_mtu" type="text" maxlength="4" style="width:120px" value="1500" name="wan_mtu" disabled="">
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <div class="form-actions">
+                                    <button class="btn btn-primary " id="btnSave" type="button" name="" v-html="$t('common_btn_list.btn_str_save')"></button>
+                                    <button class="btncancel " id="btnCancel" type="button" name="" v-html="$t('common_btn_list.btn_str_cancel')"></button>
+                                </div>
+
+                                <br><br><br><!--<br><br><br><br><br><br><br>-->
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+				<!-- Loading Modal -->
+                <div id="loader" style="display: none;">
+                    <div class="modal" role="diglog" _v-f353fd1c="">
+                        <div class="modal-dialog modal-sm">
+                            <div class="modal-content">
+                                <div class="loadingImg" _v-f353fd1c="">
+                                    <div class="row">
+                                        <div class="col-md-12">
+                                            <div class="v-spinner">
+                                                <div class="v-clip" style="height: 35px; width: 35px; border-width: 2px; border-style: solid; border-color: rgb(0, 104, 217) rgb(0, 104, 217) transparent; border-radius: 100%; background: transparent !important;">&nbsp;</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-12">
+                                            <p>
+                                               <span v-html="$t('common_str_list.str_wait')"></span>...
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </center>
+    </form>
+</body>
+
+</html>

@@ -1,0 +1,7 @@
+#!/bin/sh
+
+if [ "$ACTION" = ifup -a $INTERFACE = wan ]; then
+    /etc/init.d/igmpproxy reload
+elif [ "$ACTION" = ifdown -a $INTERFACE = wan ]; then
+    /etc/init.d/igmpproxy stop
+fi

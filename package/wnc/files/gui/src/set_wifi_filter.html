@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <title>Wireless MAC Filter</title>
+    <meta http-equiv="expires" content="0">
+    <meta http-equiv="cache-control" content="no-cache">
+    <meta http-equiv="pragma" content="no-cache">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<!--css-->
+    <link rel="stylesheet" href="./css/bootstrap.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/style.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/app.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/pages.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+	<link rel="stylesheet" href="./css/theme.blue.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+	<link rel="stylesheet" href="./css/theme.dark.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+	<!--jquery-->
+	<script src="js/jquery-3.6.0.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<!--source code-->
+    <script type="text/javascript" src="./assets/respond.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    
+    <script language="javascript" type="text/javascript" src="./assets/custom.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<!--fix IE browser issue-->
+	<script src="js/polyfill.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <!--add language library part for html -->
+    <script src="js/vue.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <script src="js/vue-i18n.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <!--change the language for the layout-->
+	<script src="js/const_languages.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script src="js/gui_common_api.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script src="js/jquery.tablesorter.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script src="js/parser-network.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <script src="js/dynamic_change_languages.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script>
+		//solve the check box issue
+		var database;
+		var id_table=[	"id_wl_macmode1_allow","id_wl_macmode1_allow_span","id_wl_macmode1_deny","id_wl_macmode1_deny_span","id_show_wireless_btn",
+				"id_mac0","id_mac1","id_mac2","id_mac3","id_mac4","id_mac5","id_mac6","id_mac7","id_mac8","id_mac9",
+				"id_mac10","id_mac11","id_mac12","id_mac13","id_mac14","id_mac15","id_mac16","id_mac17","id_mac18","id_mac19",
+				"id_mac20","id_mac21","id_mac22","id_mac23","id_mac24","id_mac25","id_mac26","id_mac27","id_mac28","id_mac29",
+				"id_mac30","id_mac31"];
+				
+		function Selfilteroption(e) {
+			$('.Sel_filter_option').removeClass('checked');
+
+			var Sel_filter_option = localStorage.getItem('Sel_filter_option');
+			if(Sel_filter_option){
+					localStorage.removeItem('Sel_filter_option');
+					$(e).parent('span').removeClass('checked');
+			} else {
+					localStorage.setItem('Sel_filter_option','true');
+					$(e).parent('span').addClass('checked');
+			}
+		}
+		
+		function disable_wifimac_setting()
+		{
+			for(i=0; i<id_table.length; i++){
+				var id = combine_id_with_jquery(id_table[i]);
+				$(id).attr("disabled", "disabled");
+			}
+		}
+		
+		function enable_wifimac_setting()
+		{
+			for(i=0; i<id_table.length; i++){
+				var id = combine_id_with_jquery(id_table[i]);
+				$(id).removeAttr("disabled", "disabled");
+			}
+		}
+
+		function success_callback(resp, status, xhr) {	
+		       database = resp;
+			console.log(resp);
+			if(resp.Information.wireless_filter_status == "on"){
+				update_page_content('_wl_mac_filter','set');
+				update_page_content('id_wireless_filter_status','set','on');
+				enable_wifimac_setting();
+				
+			}
+			else{
+				update_page_content('_wl_mac_filter','clear');
+				update_page_content('id_wireless_filter_status','set','off');
+				disable_wifimac_setting();
+			}	
+			var id_macfilter_mode = [
+				"id_wl_macmode1_deny","id_wl_macmode1_allow"];
+			
+			for(i=0; i<id_macfilter_mode.length; i++){
+				update_page_content(id_macfilter_mode[i],"clear");
+				if(id_macfilter_mode[i].lastIndexOf(resp.Information.wl_macmode1) != -1){
+					update_page_content(id_macfilter_mode[i],"set");
+					$(combine_id_with_jquery(id_macfilter_mode[i])).trigger("click");
+				}
+			}
+			
+			update_page_content('id_mac0','set',resp.Information.m0);
+			update_page_content('id_mac1','set',resp.Information.m1);
+			update_page_content('id_mac2','set',resp.Information.m2);
+			update_page_content('id_mac3','set',resp.Information.m3);
+			update_page_content('id_mac4','set',resp.Information.m4);
+			update_page_content('id_mac5','set',resp.Information.m5);
+			update_page_content('id_mac6','set',resp.Information.m6);
+			update_page_content('id_mac7','set',resp.Information.m7);
+			update_page_content('id_mac8','set',resp.Information.m8);
+			update_page_content('id_mac9','set',resp.Information.m9);
+			update_page_content('id_mac10','set',resp.Information.m10);
+			update_page_content('id_mac11','set',resp.Information.m11);
+			update_page_content('id_mac12','set',resp.Information.m12);
+			update_page_content('id_mac13','set',resp.Information.m13);
+			update_page_content('id_mac14','set',resp.Information.m14);
+			update_page_content('id_mac15','set',resp.Information.m15);
+			update_page_content('id_mac16','set',resp.Information.m16);
+			update_page_content('id_mac17','set',resp.Information.m17);
+			update_page_content('id_mac18','set',resp.Information.m18);
+			update_page_content('id_mac19','set',resp.Information.m19);
+			update_page_content('id_mac20','set',resp.Information.m20);
+			update_page_content('id_mac21','set',resp.Information.m21);
+			update_page_content('id_mac22','set',resp.Information.m22);
+			update_page_content('id_mac23','set',resp.Information.m23);
+			update_page_content('id_mac24','set',resp.Information.m24);
+			update_page_content('id_mac25','set',resp.Information.m25);
+			update_page_content('id_mac26','set',resp.Information.m26);
+			update_page_content('id_mac27','set',resp.Information.m27);
+			update_page_content('id_mac28','set',resp.Information.m28);
+			update_page_content('id_mac29','set',resp.Information.m29);
+			update_page_content('id_mac30','set',resp.Information.m30);
+			update_page_content('id_mac31','set',resp.Information.m31);
+			/*
+			var i;
+			for (i = 0; i <= 31; i++){
+			       var id_mac=("id_mac"+i);
+			       //var data=("resp.Information.m"+i);
+				update_page_content(id_mac,'set',resp.Information.m+i);
+			}
+			*/
+			
+			mount_check_event();
+			$('#language_setting').data('serialize',$('#language_setting').serialize());
+		}
+
+		function mount_check_event(){
+			mount_check_function_mac("id_mac0",database.Information.m0,language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac1",database.Information.m1,language_app.$t('dashboard_configuration.str_lan_alert_mac'));								mount_check_function_mac("id_mac0","00:00:00:00:00:00",language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac2",database.Information.m2,language_app.$t('dashboard_configuration.str_lan_alert_mac'));								mount_check_function_mac("id_mac0","00:00:00:00:00:00",language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac3",database.Information.m3,language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac4",database.Information.m4,language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac5",database.Information.m5,language_app.$t('dashboard_configuration.str_lan_alert_mac'));								mount_check_function_mac("id_mac0","00:00:00:00:00:00",language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac6",database.Information.m6,language_app.$t('dashboard_configuration.str_lan_alert_mac'));								mount_check_function_mac("id_mac0","00:00:00:00:00:00",language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac7",database.Information.m7,language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac8",database.Information.m8,language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac9",database.Information.m9,language_app.$t('dashboard_configuration.str_lan_alert_mac'));								mount_check_function_mac("id_mac0","00:00:00:00:00:00",language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac10",database.Information.m10,language_app.$t('dashboard_configuration.str_lan_alert_mac'));								mount_check_function_mac("id_mac0","00:00:00:00:00:00",language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac11",database.Information.m11,language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac12",database.Information.m12,language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac13",database.Information.m13,language_app.$t('dashboard_configuration.str_lan_alert_mac'));								mount_check_function_mac("id_mac0","00:00:00:00:00:00",language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac14",database.Information.m14,language_app.$t('dashboard_configuration.str_lan_alert_mac'));								mount_check_function_mac("id_mac0","00:00:00:00:00:00",language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac15",database.Information.m15,language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac16",database.Information.m16,language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac17",database.Information.m17,language_app.$t('dashboard_configuration.str_lan_alert_mac'));								mount_check_function_mac("id_mac0","00:00:00:00:00:00",language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac18",database.Information.m18,language_app.$t('dashboard_configuration.str_lan_alert_mac'));								mount_check_function_mac("id_mac0","00:00:00:00:00:00",language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac19",database.Information.m19,language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac20",database.Information.m20,language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac21",database.Information.m21,language_app.$t('dashboard_configuration.str_lan_alert_mac'));								mount_check_function_mac("id_mac0","00:00:00:00:00:00",language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac22",database.Information.m22,language_app.$t('dashboard_configuration.str_lan_alert_mac'));								mount_check_function_mac("id_mac0","00:00:00:00:00:00",language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac23",database.Information.m23,language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac24",database.Information.m24,language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac25",database.Information.m25,language_app.$t('dashboard_configuration.str_lan_alert_mac'));								mount_check_function_mac("id_mac0","00:00:00:00:00:00",language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac26",database.Information.m26,language_app.$t('dashboard_configuration.str_lan_alert_mac'));								mount_check_function_mac("id_mac0","00:00:00:00:00:00",language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac27",database.Information.m27,language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac28",database.Information.m28,language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac29",database.Information.m29,language_app.$t('dashboard_configuration.str_lan_alert_mac'));								mount_check_function_mac("id_mac0","00:00:00:00:00:00",language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac30",database.Information.m30,language_app.$t('dashboard_configuration.str_lan_alert_mac'));								mount_check_function_mac("id_mac0","00:00:00:00:00:00",language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+			mount_check_function_mac("id_mac31",database.Information.m31,language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+		}
+		
+		function set_success_callback(resp, status, xhr) {	
+			//only reload page
+			console.log(resp);
+			location.reload();			
+		}
+		
+		function get_wireless_success_callback(resp, status, xhr) {	
+			console.log(resp);
+			var count = parseInt(resp.Information.count, 10);
+	
+			$("#id_wireless_list").empty();
+			for(var i = 0; i<count; i++){
+				update_page_content('id_wireless_list','set',resp.Information.entry[i]);
+			}
+			
+			var sorting_theme;
+			sorting_theme = "dark";
+			//sorting method on dhcp table list
+			$("#id_Table_sort").tablesorter({
+				theme: sorting_theme,
+				widgets: ['zebra']
+			});
+
+			//fix the refresh button cause multiple data shown on GUI
+			$("#id_Table_sort").trigger("update");
+			
+			ViewClient();
+		}
+		
+		function is_multicast_mac(input_mac)
+		{
+			var mac_binary = "";
+			var input_mac_split_result = input_mac.split(":");
+			for(var i=0; i<input_mac_split_result.length; i++)
+				mac_binary += hex2bin(input_mac_split_result[i]);
+			if(mac_binary[7]==1)
+				return true;
+			else
+				return false;
+		}
+		
+		function check_condition()
+		{
+			var check_status_code = 0;
+			var i=0;
+			var broadcast_mac_address = "FF:FF:FF:FF:FF:FF";
+			
+			var className = $('#id_span_wl_mac_filter').attr('class');
+			console.log("className is " + className);
+			if(className.indexOf("checked") !== -1){
+				console.log("the feature is enable");
+				for(i=0; i<32;i++){
+					var data_id = "id_mac"+i;
+					var data = update_page_content(data_id,'get');
+					if(data.toUpperCase() == broadcast_mac_address){
+						check_status_code = -1;
+						break;
+					}
+					if(is_multicast_mac(data) == true){
+						check_status_code = -2;
+						break;
+					}
+				}
+			}
+			else{
+				console.log("the feature is not enable");
+			}
+			
+			return check_status_code;
+		}
+		
+		function check_changed()
+		{
+			if($('#language_setting').serialize()==$('#language_setting').data('serialize')){
+				alert(language_app.$t('block_page.str_config_nochange'));
+				console.log("Form not changed");
+				return 1;
+			}
+			else{
+				console.log("Form changed");
+				return 0;
+			}
+		}		
+		
+		$(function() {
+			common_get_data("get",success_callback);
+		
+			//mount event on those button
+			$("#btnSave").click(function(){
+				var status_code = check_condition();
+				console.log("status_code is " + status_code);
+				if(status_code < 0){
+					if(status_code == -1)
+						alert(language_app.$t('dashboard_configuration.str_lan_alert_mac_broadcast'));
+					else if(status_code == -2)
+						alert(language_app.$t('config_conn_mac.str_mac_alert_multicast'));
+					else
+						;
+				}
+				else{
+					if(check_changed() == 0){
+						var form_data = make_jsondata_from_form('language_setting','set');
+						console.log(form_data);
+						$("#loader").show();
+						common_set_data(form_data,set_success_callback);
+					}
+				}
+			});	
+			
+			$("#id_wireless_save").click(function(){
+				var array = [];
+				var count = 0;
+				var maximum = 32;
+				
+				$('.table > #id_wireless_list > tr').each(function(index, value) {
+					var mac = $('#id_mac_'+index).text();
+					if($("#m"+index).prop('checked')){
+						array.push(mac)
+						count++
+					}
+				});
+
+				if (count > maximum) {
+					alert(language_app.$t('block_page.str_wififilter_max_alert_message1'));
+					return;
+				}
+				
+				for (var i = count; i < maximum; i++) {
+					array.splice(i, 0, "00:00:00:00:00:00");
+				}
+			
+				$.each(array, function(index, value){
+					//console.log("index:"+index+", value:"+value);
+					$('#id_mac'+index).val(value);
+				});
+
+				$('#wirelessClientList').hide();
+
+			});	
+			
+			$("#id_show_wireless_btn").click(function(){
+				//remove the function on dom :onclick="javascript:ViewClient()"
+				//add to callback success
+				common_get_data("get_wireless_list",get_wireless_success_callback);
+			});
+			
+			$("#btnRefresh").click(function(){
+				common_get_data("get_wireless_list",get_wireless_success_callback);
+			});
+			
+			$("#_wl_mac_filter").click(function(){
+							
+				//remove js onclick function from dom : update_checked(this.name),SelMac('1',this.form)                   
+				var status = update_page_content('_wl_mac_filter','get');
+				var message_check = $("#id_check_message").text();
+				var tmp_id,result;
+				console.log(status);
+				if (status.indexOf('checked') !== -1) {
+					console.log("set to off");
+					update_page_content('id_wireless_filter_status','set','off');
+					update_page_content('_wl_mac_filter','clear');
+					disable_wifimac_setting();
+
+				}
+				else{
+					console.log("set to on");
+					if (confirm(message_check) == false) {
+						return;
+					}
+					else{
+						update_page_content('id_wireless_filter_status','set','on');
+						update_page_content('_wl_mac_filter','set');
+						enable_wifimac_setting();
+					}
+				}
+			});
+		});
+	</script>	
+</head>
+
+<body onload="parent.location.hash='macFilter'" class="modal-open" >
+    <form id="language_setting" name="status">
+		<input type="hidden" id="id_wireless_filter_status" name="wireless_filter_status" value="">
+		<input type="hidden" id="id_csrf_token_value" value="" name="csrf_token_value">
+		
+        <span style="display: none;" id="id_check_message" v-html="$t('config_wifi_filter.str_wifi_filter_message')"></span>
+        <center>
+            <div id="currentPage">macFilter</div>
+            <div class="container content-t">
+                <div class="row content-color">
+                    <!--Top Menu-->
+					<div class="container nav-fixtop">
+						<div id="mobile-bar">
+							<a class="menu-button c_page_menuButton"></a>
+							<a class="logo"></a>
+						</div>
+						<div id="header">
+							<div class="row">
+								<div class="col-md-12 col-sm-12 col-xs-12">
+									<div style="height: 10px; margin-left: 200px;">&nbsp;</div>
+									<div class="text-right" style="height: 20px; line-height: 1.3;">
+										<div class="log_in"></div><a class="Logout" href="javascript:logout(1)"><span v-html="$t('page_top_menu.str_logout')"></span></a>
+									</div>
+									<div style="height: 10px">&nbsp;</div>
+								</div>
+								<div class="col-md-12 col-sm-12 col-xs-12" style="height:15px">
+									<p class="brand-Version"><span v-html="$t('page_top_menu.str_version')"></span>:<span id="id_common_device_fw_version"></span>
+									</p>
+									<div style="height: 10px">&nbsp;</div>
+								</div>
+								<!--#exec cmd=". /sbin/update_brandlogo_hyperlink.sh"-->
+								<div class="col-md-9 col-sm-8 col-xs-6" style="height:22px">
+									<p class="brand-Name"> AX1800 Gigabit WiFi Router<span class="brand-ModelName"></span></p>
+								</div>
+								<div class="col-md-12 col-sm-12 col-xs-12">
+									<div style="height: 15px">&nbsp;</div>
+								</div>
+							</div>
+						</div>
+						<div class="row first-Menu" style="height:40px" style="display:none">
+							<div class="c_page_top_dashboard" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4" href="dh_devinfo.html">
+								<span v-html="$t('page_top_menu.str_dashboard')"></span></a>
+							</div>
+							<div class="c_page_top_configuration" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4 first-Menu-Sel" href="set_wan.html">
+								<span v-html="$t('page_top_menu.str_settings')"></span></a>
+							</div>
+							<div class="c_page_top_config_storage" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4 " href="usb_ftp_server.html">
+								<span v-html="$t('page_top_menu.str_usb_storage')"></span></a>
+							</div>
+						</div>
+					</div>
+
+					<!--Left Menu-->
+                    <div class="col-md-left" id="leftarea">
+                        <div id="leftMenu" class="left-menu">
+                            <nav class="nav navbar-default navbar-static-side" role="navigation">
+                                <div class="sidebar-collapse">
+                                    <ul class="nav__list nav metismenu" id="side-menu">
+                                        <li class="c_page_left_config_connectivity" style="display:none">
+                                            <input id="connectivity" type="radio" name="toggle" />
+                                            <label for="connectivity" class="top-menu-link ">
+                                                <span class="fa fa-angle-right left-menu-tri "></span>
+												<span v-html="$t('config_page_left_menu.str_connectivity')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_connectivity_wan" id="wan" style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_wan.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_wan')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_connectivity_config" id="configuration"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_lan.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_lan')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_connectivity_vlan" id="vlan"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_vlan.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_vlan')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_connectivity_mac" id="mac"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_mac_clone.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_mac_clone')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                        <li class="c_page_left_config_wifi" style="display:none">
+                                            <input id="wifi" type="radio" name="toggle" />
+                                            <label for="wifi" class="top-menu-link">
+                                                <span class="fa fa-angle-right left-menu-tri"></span>
+                                                <span v-html="$t('config_page_left_menu.str_wifi')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_wifi_basicWireless" id="basicWireless"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected"
+                                                            href="set_basic_wifi.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_wifi_basic_settings')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_wifi_guestAccess" id="guestAccess"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_guest.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_wifi_guest_network')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_wifi_wifiBeamforming" id="wifiBeamforming"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_adv_wifi.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_wifi_beamforming')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                        <li class="c_page_left_config_security" style="display:none">
+                                            <input id="security" type="radio" name="toggle" checked/>
+                                            <label for="security" class="top-menu-link">
+                                                <span class="fa fa-angle-right left-menu-tri"></span>
+                                                <span v-html="$t('config_page_left_menu.str_security')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_security_firewall" id="firewall"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected"
+                                                            href="set_firewall.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_firewall')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_wifi_macFilter" id="macFilter"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected submenu-selected" href="set_wifi_filter.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_wireless_mac_filter')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_security_urlFilter" id="url_filter"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_url_filter.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_url_filtering')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_ddns" id="ddns"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_ddns.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_ddns')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_DMZ" id="DMZ"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_dmz.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_dmz')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_administration_gateway" id="gateway"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_upnp.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_UPnP')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_portForwarding" id="portForwarding"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_portfwd.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_port_forwarding')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_qos" id="qos"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_qos.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_qos')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                        <li class="c_page_left_config_administration" style="display:none">
+                                            <input id="administration" type="radio" name="toggle" />
+                                            <label for="administration" class="top-menu-link">
+                                                <span class="fa fa-angle-right left-menu-tri"></span>
+                                                <span v-html="$t('config_page_left_menu.str_device_management')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_administration_admin" id="admin"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected"
+                                                            href="set_system.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_system_settings')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_password" id="password"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_password.html">
+														<span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+														<span v-html="$t('config_page_left_menu.str_device_management_login_password')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_management" id="management"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_mgmt.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_management')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_troubleshooting_diagnostics" id="ping"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_ping_test.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_ping_test')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_troubleshooting_log" id="log" style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_log.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_log')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_administration_cwmp" id="cwmp"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected " href="set_cwmp.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span>CWMP</span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_backup" id="backup"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_backup_restore.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_backup_restore')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_reset" id="reset"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_reboot_reset.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_reboot_reset')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_firmware" id="firmware"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected " href="set_firmware.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_update')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_fota" id="fota"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_fota.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_fota')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </nav>
+                        </div>
+                    </div>
+					
+					<!--Main-->
+                    <div style="overflow:auto; height:100%">
+                        <div class="col-md-right expand-transition" id="rightContent">                     
+                            <div class="right-content">
+								<div class="table-title" v-html="$t('config_wifi_filter.str_wifi_filter_title')"></div>
+                                <hr class="table-title-underline">
+                                <table class="table table-info">
+                                    <tbody>
+                                        <tr>
+                                            <td colspan="2">
+                                                <div class="checker ">
+													<span class="MACFilter" id="id_span_wl_mac_filter" >
+														<input type="checkbox" id="_wl_mac_filter" name="_wl_mac_filter" value="1">
+													</span>
+												</div>
+												<span class="checkstd" v-html="$t('config_wifi_filter.str_wifi_filter_status')"></span>
+                                            </td>
+                                        </tr>
+										<tr style="display:none">
+											<td colspan="2" class="w100">
+												<input type="hidden" name="start" disabled="">
+												<span id="id_wl_macmode1_deny_span" class="checked wl_macmode1">
+													<input id="id_wl_macmode1_deny" type="radio" name="wl_macmode1" value="deny" onclick=";update_checked(this.name)" checked="checked" disabled="">
+												</span>
+												
+												<b v-html="$t('config_wifi_filter.str_wifi_filter_action1')"></b>
+												<span v-html="$t('config_wifi_filter.str_wifi_filter_action1_content')"></span>
+
+											</td>
+										</tr>
+										<tr style="display:none">
+											<td colspan="2" class="w100">
+												<span id="id_wl_macmode1_allow_span" class="wl_macmode1">
+													<input id="id_wl_macmode1_allow" type="radio" name="wl_macmode1" value="allow" onclick=";update_checked(this.name)" disabled="">
+												</span>
+												<b v-html="$t('config_wifi_filter.str_wifi_filter_action2')"></b>
+												<span v-html="$t('config_wifi_filter.str_wifi_filter_action2_content')"></span>
+											</td>
+										</tr>
+                                    </tbody>
+                                </table>
+								<!--
+								<br>
+								<br>
+                                <br>
+                                <div class="table-title table-title-group"><span v-html="$t('config_wifi_filter.str_wifi_filter_subtitle')"></span>&nbsp;
+                                    <button id="id_show_wireless_btn" style="display:none" class="btn " type="button" name="list_button" disabled="" v-html="$t('common_btn_list.btn_str_show_wireless_list')"></button>
+                                </div>
+                                <hr class="table-title-underline">
+								-->
+                                <div class="table-responsive MAC-filterList">
+                                    <table class="table table-info">
+                                        <tbody>
+											<tr>
+												<td>
+													<button id="id_show_wireless_btn" class="btn " type="button" name="list_button" disabled="" v-html="$t('common_btn_list.btn_str_show_wireless_list')"></button>
+												</td>
+											</tr>
+                                            <tr>
+                                                <td><span>MAC 01:</span>
+                                                    <input type="text" class="num" id="id_mac0" maxlength="17" size="15" value="00:00:00:00:00:00" name="m0" disabled=""></input>
+                                                </td>
+                                                <td><span>MAC 17:</span>
+                                                    <input type="text" class="num" id="id_mac16" maxlength="17" size="15" value="00:00:00:00:00:00" name="m16" disabled=""></input>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td><span>MAC 02:</span>
+                                                    <input type="text" class="num" id="id_mac1" maxlength="17" size="15" value="00:00:00:00:00:00" name="m1" disabled=""></input>
+                                                </td>
+                                                <td><span>MAC 18:</span>
+                                                    <input type="text" class="num" id="id_mac17" maxlength="17" size="15" value="00:00:00:00:00:00" name="m17" disabled=""></input>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td><span>MAC 03:</span>
+                                                    <input type="text" class="num" id="id_mac2" maxlength="17" size="15" value="00:00:00:00:00:00" name="m2" disabled=""></input>
+                                                </td>
+                                                <td><span>MAC 19:</span>
+                                                    <input type="text" class="num" id="id_mac18" maxlength="17" size="15" value="00:00:00:00:00:00" name="m18" disabled=""></input>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td><span>MAC 04:</span>
+                                                    <input type="text" class="num" id="id_mac3" maxlength="17" size="15" value="00:00:00:00:00:00" name="m3" disabled=""></input>
+                                                </td>
+                                                <td><span>MAC 20:</span>
+                                                    <input type="text" class="num" id="id_mac19" maxlength="17" size="15" value="00:00:00:00:00:00" name="m19" disabled=""></input>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td><span>MAC 05:</span>
+                                                    <input type="text" class="num" id="id_mac4" maxlength="17" size="15" value="00:00:00:00:00:00" name="m4" disabled=""></input>
+                                                </td>
+                                                <td><span>MAC 21:</span>
+                                                    <input type="text" class="num" id="id_mac20" maxlength="17" size="15" value="00:00:00:00:00:00" name="m20" disabled=""></input>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td><span>MAC 06:</span>
+                                                    <input type="text" class="num" id="id_mac5" maxlength="17" size="15" value="00:00:00:00:00:00" name="m5" disabled=""></input>
+                                                </td>
+                                                <td><span>MAC 22:</span>
+                                                    <input type="text" class="num" id="id_mac21" maxlength="17" size="15" value="00:00:00:00:00:00" name="m21" disabled=""></input>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td><span>MAC 07:</span>
+                                                    <input type="text" class="num" id="id_mac6" maxlength="17" size="15" value="00:00:00:00:00:00" name="m6" disabled=""></input>
+                                                </td>
+                                                <td><span>MAC 23:</span>
+                                                    <input type="text" class="num" id="id_mac22" maxlength="17" size="15" value="00:00:00:00:00:00" name="m22" disabled=""></input>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td><span>MAC 08:</span>
+                                                    <input type="text" class="num" id="id_mac7" maxlength="17" size="15" value="00:00:00:00:00:00" name="m7" disabled=""></input>
+                                                </td>
+                                                <td><span>MAC 24:</span>
+                                                    <input type="text" class="num" id="id_mac23" maxlength="17" size="15" value="00:00:00:00:00:00" name="m23" disabled=""></input>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td><span>MAC 09:</span>
+                                                    <input type="text" class="num" id="id_mac8" maxlength="17" size="15" value="00:00:00:00:00:00" name="m8" disabled=""></input>
+                                                </td>
+                                                <td><span>MAC 25:</span>
+                                                    <input type="text" class="num" id="id_mac24" maxlength="17" size="15" value="00:00:00:00:00:00" name="m24" disabled=""></input>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td><span>MAC 10:</span>
+                                                    <input type="text" class="num" id="id_mac9" maxlength="17" size="15" value="00:00:00:00:00:00" name="m9" disabled=""></input>
+                                                </td>
+                                                <td><span>MAC 26:</span>
+                                                    <input type="text" class="num" id="id_mac25" maxlength="17" size="15" value="00:00:00:00:00:00" name="m25" disabled=""></input>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td><span>MAC 11:</span>
+                                                    <input type="text" class="num"  id="id_mac10" maxlength="17" size="15" value="00:00:00:00:00:00" name="m10" disabled=""></input>
+                                                </td>
+                                                <td><span>MAC 27:</span>
+                                                    <input type="text" class="num"  id="id_mac26" maxlength="17" size="15" value="00:00:00:00:00:00" name="m26" disabled=""></input>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td><span>MAC 12:</span>
+                                                    <input type="text" class="num" id="id_mac11" maxlength="17" size="15" value="00:00:00:00:00:00" name="m11" disabled=""></input>
+                                                </td>
+                                                <td><span>MAC 28:</span>
+                                                    <input type="text" class="num" id="id_mac27" maxlength="17" size="15" value="00:00:00:00:00:00" name="m27" disabled=""></input>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td><span>MAC 13:</span>
+                                                    <input type="text" class="num" id="id_mac12" maxlength="17" size="15" value="00:00:00:00:00:00" name="m12" disabled=""></input>
+                                                </td>
+                                                <td><span>MAC 29:</span>
+                                                    <input type="text" class="num" id="id_mac28" maxlength="17" size="15" value="00:00:00:00:00:00" name="m28" disabled=""></input>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td><span>MAC 14:</span>
+                                                    <input type="text" class="num" id="id_mac13" maxlength="17" size="15" value="00:00:00:00:00:00" name="m13" disabled=""></input>
+                                                </td>
+                                                <td><span>MAC 30:</span>
+                                                    <input type="text" class="num" id="id_mac29" maxlength="17" size="15" value="00:00:00:00:00:00" name="m29" disabled=""></input>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td><span>MAC 15:</span>
+                                                    <input type="text" class="num" id="id_mac14" maxlength="17" size="15" value="00:00:00:00:00:00" name="m14" disabled=""></input>
+                                                </td>
+                                                <td><span>MAC 31:</span>
+                                                    <input type="text" class="num" id="id_mac30" maxlength="17" size="15" value="00:00:00:00:00:00" name="m30" disabled=""></input>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td><span>MAC 16:</span>
+                                                    <input type="text" class="num"  id="id_mac15" maxlength="17" size="15" value="00:00:00:00:00:00" name="m15" disabled=""></input>
+                                                </td>
+                                                <td><span>MAC 32:</span>
+                                                    <input type="text" class="num"  id="id_mac31" maxlength="17" size="15" value="00:00:00:00:00:00" name="m31" disabled=""></input>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                    <input type="hidden" name="end" disabled="">
+                                </div>
+                                <div class="form-actions">
+                                    <button class="btn btn-primary " id="btnSave" type="button" name="" v-html="$t('common_btn_list.btn_str_save')"></button>
+                                    <button class="btncancel " id="btnCancel" type="button" name="" onclick="document.location.reload(true)" v-html="$t('common_btn_list.btn_str_cancel')"></button>
+                                </div>
+                                <br><br><br><!--<br><br><br><br>-->
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+				<!-- Loading Modal -->
+                <div id="loader" style="display: none;">
+                    <div class="modal" role="diglog" _v-f353fd1c="">
+                        <div class="modal-dialog modal-sm">
+                            <div class="modal-content">
+                                <div class="loadingImg" _v-f353fd1c="">
+                                    <div class="row">
+                                        <div class="col-md-12">
+                                            <div class="v-spinner">
+                                                <div class="v-clip" style="height: 35px; width: 35px; border-width: 2px; border-style: solid; border-color: rgb(0, 104, 217) rgb(0, 104, 217) transparent; border-radius: 100%; background: transparent !important;">&nbsp;</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-12">
+                                            <p>
+                                               <span v-html="$t('common_str_list.str_wait')"></span>...
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="wirelessClientList" style="display: none;">
+                    <div class="modal" role="diglog" _v-f353fd1c="">
+                        <div class="modal-dialog">
+                            <div class="modal-content" id="popModalContent">
+                                <form name="wireless" method="post" action="apply.cgi?session_id=1aab7c8862a22aadedbd9ba5567476e7">
+                                    <!--
+									<input type="hidden" name="submit_button">
+                                    <input type="hidden" name="change_action">
+                                    <input type="hidden" name="submit_type">
+									-->
+                                    
+                                    <div class="pop-modal">
+                                        <div class="modal-header">
+                                            <button class="close" type="button" onclick="closePopout()">×</button>
+                                            <h3 v-html="$t('config_wifi_filter.str_wifi_filter_table_title')"></h3>
+                                        </div>
+										<br>
+                                        <div class="modal-body">
+											<!--
+                                            <table class="table table-info">
+                                                <tbody>
+                                                    <tr>
+                                                        <td v-html="$t('config_wifi_filter.str_wifi_filter_table_sort')"></td>
+                                                        <td>
+                                                            <div class="selector"><span class="selectSpan"><p>IP Address</p></span>
+                                                                <select class="selectOption valid untouched pristine" id="sortby" name="sortby" onchange="SortBy(this.value);update_selected(this.name)">
+                                                                    <option value="IP Address" selected="">IP Address</option>
+                                                                    <option value="MAC Address">MAC Address</option>
+                                                                    <option value="Status">Status</option>
+                                                                    <option value="Interface">Interface</option>
+                                                                    <option value="Client Name">Client Name</option>
+                                                                </select>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+											-->
+                                            <hr class="table-title-underline" style="margin: -1em 0 1em 0">
+                                            <div class="table-box-warpper table-responsive">
+                                                <table id="id_Table_sort" class="table table-info-bg table-bordered tablesorter wifi_filter_table">
+                                                    <thead>
+                                                        <tr>
+                                                            <td class="w18" v-html="$t('config_wifi_filter.str_wifi_filter_table_name')"></td>
+                                                            <td class="w15" v-html="$t('config_wifi_filter.str_wifi_filter_table_interface')"></td>
+                                                            <td class="w18" v-html="$t('config_wifi_filter.str_wifi_filter_table_ip')"></td>
+                                                            <td class="w20" v-html="$t('config_wifi_filter.str_wifi_filter_table_mac')"></td>
+                                                            <td class="w13" v-html="$t('config_wifi_filter.str_wifi_filter_table_status')"></td>
+                                                            <td class="w16" v-html="$t('config_wifi_filter.str_wifi_filter_table_desc')"></td>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody id="id_wireless_list">
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button id="id_wireless_save" class="btn " type="button" name="" v-html="$t('common_btn_list.btn_str_save')"></button>
+                                            <button class="btn " id="btnRefresh" type="button" name="" onclick="javascript:refresh()" v-html="$t('common_btn_list.btn_str_refresh')"></button>
+                                            <button class="btn " type="button" name="" onclick="javascript:closePopout()" v-html="$t('common_btn_list.btn_str_close')"></button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+				<!--
+                <div id="changePW" style="display: none;">
+                    <div class="modal" role="diglog" _v-f353fd1c="">
+                        <div class="modal-dialog" role="document" id="popModalDialog" >
+                            <div class="modal-content" id="popModalContent">
+                                <form method="post" name="GuestpasswordInput" action="apply.cgi?session_id=6f2b0bbd30725b540352519daf091698">
+                                    <input type="hidden" name="submit_button">
+                                    <input type="hidden" name="change_action">
+                                    <input type="hidden" name="submit_type">
+                                    
+                                    <div class="pop-modal">
+                                        <div class="modal-header">
+                                            <button class="close" type="button" onclick="closePWModal()">×</button>
+                                            <h3>Change Guest Password</h3>
+                                        </div>
+                                        <div class="modal-body">
+                                            <table class="table table-info">
+                                                <tbody>
+                                                    <tr>
+                                                        <td><b>Enter a new guest network password:</b></td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td>
+                                                            <input type="text" name="gn_account_password" maxlength="32" size="32" value="">
+                                                        </td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td>4 - 32 characters</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><span id="errmsg1">&nbsp;</span></td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button class="btn " type="button" name="" onclick="closePWModal()">Change</button>
+                                            <button class="btn " type="button" name="" onclick="closePWModal()">Close</button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+				-->
+               
+            </div>
+        </center>
+    </form>
+
+    <script type="text/javascript">
+	/*
+    function SelMac(num, F) {
+        var start = '';
+        var end = '';
+        var total = F.elements.length;
+        for (i = 0; i < total; i++) {
+            if (F.elements[i].name == "start") start = i;
+            if (F.elements[i].name == "end") end = i;
+        }
+        if (start == '' || end == '') return true;
+
+        if (F._wl_mac_filter.checked == true) {  
+			var message_check = $("#id_check_message").text(); 
+			//wilson change the string from wlanwscpopup.disable to message_check
+            if ("disabled" == "disabled")
+                if (confirm(message_check) == false) {
+                    F._wl_mac_filter.checked = false;
+                    return;
+                }
+            for (i = start; i <= end; i++)
+                choose_enable(F.elements[i]);
+
+            // custom code remove disable
+            $('.wl_macmode1').removeClass('disabled');
+            $('.MACFilter').addClass('checked');
+        } else {
+            for (i = start; i <= end; i++)
+                choose_disable(F.elements[i]);
+
+            // custom code remove disable
+            $('.wl_macmode1').addClass('disabled');
+            $('.MACFilter').removeClass('checked');
+        }
+    }
+	*/
+
+
+    function choose_enable(en_object) {
+        if (!en_object) return;
+        en_object.disabled = false; // netscape 4.x can not work, but 6.x can work
+        if (en_object.type && (en_object.type.toLowerCase() == "radio" || en_object.type.toLowerCase() == "checkbox"))
+            update_checked(en_object);
+        if (en_object.tagName && (en_object.tagName.toLowerCase() == "select"))
+            update_selected(en_object);
+    }
+
+    function choose_disable(dis_object) {
+        if (!dis_object) return;
+        dis_object.disabled = true;
+        if (dis_object.type && (dis_object.type.toLowerCase() == "radio" || dis_object.type.toLowerCase() == "checkbox"))
+            update_checked(dis_object);
+        if (dis_object.tagName && (dis_object.tagName.toLowerCase() == "select"))
+            update_selected(dis_object);
+    }
+
+    function ViewClient() {
+        $('#wirelessClientList').show();
+    }
+
+    function SortBy(value) {
+        $('#wirelessClientList').hide();
+        $('#loader').show();
+
+        setTimeout( function(){
+            $('#wirelessClientList').show();
+            $('#loader').hide();
+            $('.selectSpan').html(value);
+        }, 1500)
+    }
+
+    function closePopout(){
+        $('#wirelessClientList').hide();
+    }
+
+    function refresh() {
+        $('#wirelessClientList').hide();
+        $('#loader').show();
+
+        setTimeout( function(){
+            $('#wirelessClientList').show();
+            $('#loader').hide();
+        }, 1500);
+    }
+
+    function to_add() {
+        $('#wirelessClientList').hide();
+        $('#loader').show();
+/*
+        setTimeout( function(){
+            $('#loader').hide();
+            setTimeout( function(){
+				
+                confirm(message_check);
+            }, 200)
+        }, 1500);
+*/
+    }
+    </script>
+
+</body>
+
+</html>

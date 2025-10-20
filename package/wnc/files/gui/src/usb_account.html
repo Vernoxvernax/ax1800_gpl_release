@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <title>FTP Account</title>
+    <meta http-equiv="expires" content="0">
+    <meta http-equiv="cache-control" content="no-cache">
+    <meta http-equiv="pragma" content="no-cache">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<!--css-->
+    <link rel="stylesheet" href="./css/bootstrap.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/style.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/app.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/pages.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+	<!--jquery-->
+    <script src="js/jquery-3.6.0.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <!--source code-->
+    <script type="text/javascript" src="./assets/respond.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <script type="text/javascript" src="./assets/common.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    
+    <script language="javascript" type="text/javascript" src="./assets/custom.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <!--fix IE browser issue-->
+    <script src="js/polyfill.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <!--add language library part for html-->
+    <script src="js/vue.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <script src="js/vue-i18n.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <!--change the language for the layout-->
+    <script src="js/const_languages.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <script src="js/gui_common_api.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <script src="js/dynamic_change_languages.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <script>
+        var database ;
+        function init_success_callback(resp, status, xhr) {
+            //should update the gui each data from here
+            console.log(resp);
+			database = resp;
+			var user_count = parseInt(resp.Information.user_count);
+			
+			reset_table_entry();
+			for(var i=0; i<user_count; i++){
+				var permission_str_value;
+				if(resp.Information.users[i].permission==0){
+					permission_str_value = "read";
+				}
+				else{
+					permission_str_value = "readAndWrite";
+				}
+				var decode_pwd = atob(resp.Information.users[i].passwd);
+				var entry = gen_single_entry((i+1),resp.Information.users[i].name,decode_pwd,permission_str_value);
+				
+				update_page_content('id_table_account_user','set',entry);
+				
+				//Save config check
+				update_page_content('id_hidden_user_name_'+(i+1),'set',resp.Information.users[i].name);
+				update_page_content('id_hidden_user_password_'+(i+1),'set',resp.Information.users[i].passwd);
+				update_page_content('id_hidden_user_permission_'+(i+1),'set',permission_str_value);	
+				//console.log("User count = "+(i+1));
+				
+			}
+			update_page_content('id_hidden_entry_count','set',user_count);
+			
+			if(resp.Information.verification=="0"){//disable
+				$("#id_ver_enable_span").removeClass("checked");
+				$(".verInput_select").prop("disabled", true);
+				$(".verInput").prop("disabled", true);
+				$('.c_add_btn').prop("disabled", true);
+				$('.c_delete_btn').prop("disabled", true);
+				update_page_content('id_verification_status','set',"off");
+			}
+			else{								   //enable
+				$("#id_ver_enable_span").addClass("checked");
+				$('.verInput_select').prop("disabled", false);
+				$('.verInput').prop("disabled", false);
+				$('.c_add_btn').prop("disabled", false);
+				$('.c_delete_btn').prop("disabled", false);
+				update_page_content('id_verification_status','set',"on");
+			}
+			
+			
+			var disk_count_num = parseInt(resp.Information.disk_count);
+			console.log("disk_count_num = "+disk_count_num);
+			if(disk_count_num <= 0){
+				update_page_content('id_ver_enable', 'clear');	
+				$("#id_ver_enable").attr("disabled", "disabled");
+				$("#btnSave").attr("disabled", "disabled");	
+				
+				$("#id_ver_enable_span").removeClass("checked");
+				$(".verInput_select").prop("disabled", true);
+				$(".verInput").prop("disabled", true);
+				$('.c_add_btn').prop("disabled", true);
+				$('.c_delete_btn').prop("disabled", true);
+				update_page_content('id_verification_status','set',"off");
+			}
+			
+			update_save_check_form();
+			$('#list_init').data('serialize',$('#list_init').serialize());
+			//console.log("###### Init "+$('#list_init').serialize());			
+			
+        }
+
+        function set_success_callback(resp, status, xhr) {
+            //only reload page
+            console.log(resp);
+			location.reload();
+        }
+		
+		//reset the table
+		function reset_table_entry()
+		{
+			var button_str = language_app.$t('common_btn_list.btn_str_account_add_user');
+			
+			var tr_start = "<tr>";
+			var td_1 = "<td><input class='verInput' type='hidden' id='id_str_user_name' maxlength='128'/><input class='verInput' type='text' size='20' id='id_str_user_name_0' class='num' maxlength='32' placeholder='"+language_app.$t('config_exstorage_account.str_user_name2')+"'/></td>";
+			var td_2 = "<td><input class='verInput' type='hidden' id='str_password' maxlength='128'/><input class='verInput verInput_pwd' type='text' size='20' id='str_password_0' maxlength='32' class='num' placeholder='"+language_app.$t('config_exstorage_account.str_password2')+"'/></td>";
+			var td_3 = "<td><select class='input permissions-input verInput_select user_permission_class' id='id_user_permission' name='user_permission'><option value='readAndWrite'>"+language_app.$t('config_exstorage_account.str_read_and_write')+
+			"</option><option value='read'>"+language_app.$t('config_exstorage_account.str_read_only')+"</option></select></td>";
+			var td_4 = "<td><button class='btn btn-primary c_add_btn' style='width: 100%'>"+button_str+"</button></td>";
+			var tr_end = "</tr>";
+			var content = tr_start+td_1+td_2+td_3+td_4+tr_end;
+			update_page_content('id_table_account_user','clear');
+			update_page_content('id_table_account_user','set',content);
+		}
+		
+		
+		function gen_single_entry(index, name, password, permission_value)
+		{
+			console.log("index="+index + " name="+name + " password="+password + " permission_value="+permission_value);
+			var btn_str_delete = language_app.$t('common_btn_list.btn_str_delete');
+			var tr_start = "<tr class='new-group'>";
+			var td_1 = "<td>"+
+						"<input class='verInput' type='hidden' value='"+ name + "' maxlength='128' name='user_name_"+index+"'>"+
+						"<input type='text' size='20' value='"+name+"' name='show_user_name_"+index+"' class='num' maxlength='32' disabled='' />"+
+						"</td>";
+			var td_2 = "<td>"+
+						"<input type='hidden'  size='20' class='input password-input val-el verInput' maxlength='128' value='"+password+"' name='user_password_"+index+"' class='num'>"+
+						"<input type='password'  size='20' class='password-input val-el verInput verInput_pwd' maxlength='32' value='"+password+"' name='show_user_password_"+index+"' class='num'>"+
+						"</td>";
+			var td_3;
+			if(permission_value == "readAndWrite"){
+				td_3 = "<td>"+
+						"<select class='input permissions-input verInput_select user_permission_class' name='user_permission_" + index+"'>"+
+						"<option value='readAndWrite' selected='selected'>"+language_app.$t('config_exstorage_account.str_read_and_write')+"</option>"+
+						"<option value='read'>"+language_app.$t('config_exstorage_account.str_read_only')+"</option>"+
+						"</select>"+
+						"</td>";
+			}
+			else{
+				td_3 = "<td>"+
+						"<select class='input permissions-input verInput_select user_permission_class' name='user_permission_" + index+"'>"+
+						"<option value='readAndWrite'>"+language_app.$t('config_exstorage_account.str_read_and_write')+"</option>"+
+						"<option value='read' selected='selected'>"+language_app.$t('config_exstorage_account.str_read_only')+"</option>"+
+						"</select>"+
+						"</td>";
+			}
+			var td_4 = "<td>"+
+						"<button class='btn btn-primary c_delete_btn' style='width: 100%'>"+btn_str_delete+"</button>"+
+						"</td>";
+			
+			var tr_end = "</tr>";
+			var content = tr_start+td_1+td_2+td_3+td_4+tr_end;
+			return content;
+		}
+
+		function disable_clear_password_send(){
+			var count_index = -1;
+			$('#id_table_account_user  > tr').each(function(index, tr) {
+				if(count_index == -1){//ignore the top input entry
+					count_index++;
+				}
+				else{//each data entry
+				   $(this).find('td').each (function(index,td) {
+						switch (index) {	
+							case 1:
+								var src_key_pwd = 'input[name="show_user_password_'+(count_index+1)+'"]';
+								$(this).find(src_key_pwd).attr("disabled",true);
+								
+								true
+								break;
+								
+							case 0:
+							case 2:
+							case 3:
+							default:
+								break;
+						}
+					});
+					count_index++;
+				}
+			});
+		}
+		
+		function is_valid_name(input_name)
+		{
+			var nameCharRegEx = /^[a-z_][a-z_0-9\-]*$/;
+			if (!nameCharRegEx.test(input_name)) {
+				//input name is not valid for system
+				return false;
+			}
+			else{
+				//input name is valid for system
+				return true;
+			}
+		}
+		
+		function check_requirement(){
+			var count_index = -1;
+			var check_result = 0;
+			var auth_status = update_page_content('id_verification_status','get');
+			var user_count = update_page_content('id_hidden_entry_count','get');
+			$('#id_table_account_user  > tr').each(function(index, tr) {
+				if(count_index == -1){//ignore the top input entry
+					count_index++;
+				}
+				else{//each data entry
+				   $(this).find('td').each (function(index,td) {
+						switch (index) {	
+							case 1:
+								var src_key_pwd = 'input[name="show_user_password_'+(count_index+1)+'"]';
+								var target_key_pwd = 'input[name^="user_password_' + (count_index+1)+'"]';
+								var get_password_value = $(this).find(src_key_pwd).val();
+								if(get_password_value.length == 0){
+									check_result = -1;
+								}
+								var encode_password = btoa(get_password_value);
+								$(this).find(target_key_pwd).val(encode_password);
+								break;
+								
+							case 0:
+							case 2:
+							case 3:
+							default:
+								break;
+						}
+					});
+					count_index++;
+				}
+			});
+			
+			console.log("auth_status="+auth_status+" "+"user_count="+user_count);
+			if(auth_status =="on" && parseInt(user_count)<=0)
+				check_result = -2;
+			
+			if(check_result == -1){
+				alert(language_app.$t('config_exstorage_account.str_alert_password_empty'));
+				return false;
+			}
+			else if(check_result == -2){
+				alert(language_app.$t('config_exstorage_account.str_alert_user_empty_auth'));
+				return false;
+			}
+			else{
+				return true;
+			}
+		}
+		
+		function check_repeat_user(input_name)
+		{
+			//true  : not repeat.
+			//false : repeat data.
+			var count_index = -1;
+			var result = true;
+			$('#id_table_account_user  > tr').each(function(index, tr) {
+				if(count_index == -1){
+					count_index++;
+				}
+				else{
+				   $(this).find('td').each (function(index,td) {
+						switch (index) {	
+							case 0:
+								var src_key = 'input[name="show_user_name_'+(count_index+1)+'"]';
+								var get_username = $(this).find(src_key).val();
+								console.log("input_name="+input_name+" database_name="+get_username);
+								if(get_username == input_name){
+									result = false;
+								}
+								break;
+								
+							case 1:
+							case 2:
+							case 3:
+							default:
+								break;
+						}
+					});
+					count_index++;
+				}
+			});
+			
+			return result;
+		}
+
+		function update_save_check_form() {	
+			var i,entry_count=parseInt(update_page_content('id_hidden_entry_count','get'));
+			
+			//console.log("####### update_save_check_form, entry_count = "+entry_count);
+			update_page_content('C_id_verification_status','set',update_page_content('id_verification_status','get'));
+			
+			
+			for(i=1; i<=entry_count; i++){  //Update hidden data
+					console.log("Update hidden data = "+i);				
+					update_page_content('C_id_hidden_user_name_'+i,'set',update_page_content('id_hidden_user_name_'+i,'get'));
+					update_page_content('C_id_hidden_user_password_'+i,'set',update_page_content('id_hidden_user_password_'+i,'get'));
+					update_page_content('C_id_hidden_user_permission_'+i,'set',update_page_content('id_hidden_user_permission_'+i,'get'));
+
+			//		console.log("C_id_hidden_user_name_"+i + " =" + update_page_content('C_id_hidden_user_name_'+i,'get'));
+			//		console.log("C_id_hidden_user_password_"+i + " =" + update_page_content('C_id_hidden_user_password_'+i,'get'));
+		//		console.log("C_id_hidden_user_permission_"+i + " =" + update_page_content('C_id_hidden_user_permission_'+i,'get'));					
+			}
+			//console.log("After update finish = "+i);
+			for(i; i<=5; i++){	 //Clear hidden data
+					console.log("Clear hidden data = "+i);			
+					update_page_content('C_id_hidden_user_name_'+i,'set',"");
+					update_page_content('C_id_hidden_user_password_'+i,'set',"");
+					update_page_content('C_id_hidden_user_permission_'+i,'set',"");
+
+				//	console.log("C_id_hidden_user_name_"+i + " =" + update_page_content('C_id_hidden_user_name_'+i,'get'));
+					//console.log("C_id_hidden_user_password_"+i + " =" + update_page_content('C_id_hidden_user_password_'+i,'get'));
+					//console.log("C_id_hidden_user_permission_"+i + " =" + update_page_content('C_id_hidden_user_permission_'+i,'get'));					
+			}				
+
+			console.log("C_id_verification_status : "+update_page_content('C_id_verification_status','get'));
+		}		
+
+		function check_changed()
+		{
+			update_save_check_form();
+
+			//console.log("###### check_changed "+$('#list_init').serialize());
+			//console.log("###### init "+$('#list_init').data('serialize'));
+
+			if($('#list_init').serialize()==$('#list_init').data('serialize')){
+				alert(language_app.$t('block_page.str_config_nochange'));
+				console.log("Form not changed");
+				return 1;
+			}
+			else{
+				console.log("Form changed");
+				return 0;
+			}
+		}	
+		
+		
+        $(function () {
+            common_get_data("get", init_success_callback);
+			
+            //mount event on those button
+            $("#btnSave").click(function () {
+				//onclick="loader(this.value)"
+				var result_check;
+				result_check = check_requirement();
+				if(result_check == false)
+					return;
+					
+				disable_clear_password_send();
+				
+				//update hidden data for cgi
+				console.log("id_hidden_entry_count value is " + update_page_content('id_hidden_entry_count','get'));
+				for(var i=1; i<=parseInt(update_page_content('id_hidden_entry_count','get')); i++){
+					var data_name = "input[name="+"user_name_"+i+"]";
+					var data_password = "input[name="+"user_password_"+i+"]";
+					var data_permissions = "select[name="+"user_permission_"+i+"]";
+					var data_permissions_flag = 0;
+					
+					console.log("name is " + $(data_name).val());
+					console.log("pwd is " + $(data_password).val());
+					console.log("datapermissionsis " + $(data_permissions).val());
+					update_page_content('id_hidden_user_name_'+i,'set',$(data_name).val());
+					update_page_content('id_hidden_user_password_'+i,'set',$(data_password).val());
+					/*
+					if($(data_permissions).val() == "readAndWrite")
+						data_permissions_flag = 1;
+					else
+						data_permissions_flag = 0;
+					*/
+					update_page_content('id_hidden_user_permission_'+i,'set',$(data_permissions).val());
+				}
+				
+				if(check_changed() == 0){				
+						var form_data = make_jsondata_from_form('language_setting', 'set');
+						console.log(form_data);
+						$("#loader").show();
+						common_set_data(form_data, set_success_callback);
+				}
+            });
+
+			$("#id_ver_enable").click(function () {
+				//onclick="ver_enable(this)"
+                 
+				var status = $("#id_ver_enable_span").attr('class');
+				if (status.indexOf('checked') !== -1) {
+                    if (database.Information.ftp_status==1){
+                        alert(language_app.$t('config_exstorage_account.str_help_desc2'));
+                        return false;
+                     }
+                        
+					$("#id_ver_enable_span").removeClass("checked");
+					$(".verInput_select").prop("disabled", true);
+					$(".verInput").prop("disabled", true);
+					$('.c_add_btn').prop("disabled", true);
+					$('.c_delete_btn').prop("disabled", true);
+					update_page_content('id_verification_status','set',"off");
+				}
+				else{
+					$("#id_ver_enable_span").addClass("checked");
+					$('.verInput_select').prop("disabled", false);
+					$('.verInput').prop("disabled", false);
+					$('.c_add_btn').prop("disabled", false);
+					$('.c_delete_btn').prop("disabled", false);
+					update_page_content('id_verification_status','set',"on");
+				}
+
+            });
+						
+			$("#language_setting").on("focus", ".verInput_pwd", function() {
+				this.type = "text";
+			});
+			
+			$("#language_setting").on("blur", ".verInput_pwd", function() {
+				this.type = "password";
+			});
+			
+			
+			$("#language_setting").on("click", ".c_add_btn", function() {
+				//disable the button which trigger the page reload
+				event.preventDefault();
+
+				//get data
+				var user_name = update_page_content('id_str_user_name_0','get');
+				var user_pwd = update_page_content('str_password_0','get');
+				var user_permission = update_page_content('id_user_permission','get','value');
+
+				// remove useless space
+				user_name = user_name.trim();
+				user_pwd = user_pwd.trim();
+				
+				//check requirement
+				if(user_pwd.length == 0){
+					alert(language_app.$t('config_exstorage_account.str_alert_password_empty'));
+					return false;
+				}
+				if(user_name.length == 0){
+					alert(language_app.$t('config_exstorage_account.str_alert_user_empty'));
+					return false;
+				}
+				if($("#id_hidden_entry_count").val() >= 5){
+					alert(language_app.$t('config_exstorage_account.str_alert_user_count'));
+					return false;
+				}				
+				if(check_repeat_user(user_name)==false){
+					alert(language_app.$t('config_exstorage_account.str_alert_user_repeat'));
+					return false;
+				}
+				
+				//check constrain for ftp-server
+				if(is_valid_name(user_name)==false){
+					alert(language_app.$t('dashboard_consec_portforwarding.str_portforwarding_alert_data_invalid'));
+					return false;
+				}
+
+				//insert the data
+				$("#id_hidden_entry_count").val(parseInt($("#id_hidden_entry_count").val()) + 1);
+				var user_count = $("#id_hidden_entry_count").val();
+				var data = gen_single_entry(user_count,user_name,user_pwd,user_permission);
+				
+				update_page_content('id_table_account_user','set',data);
+				
+				//reset the input data
+				update_page_content('id_str_user_name_0','set',"");
+				update_page_content('str_password_0','set',"");
+				
+				return false;
+			});
+			
+			
+			
+			$("#btnCancel").click(function () {
+				//onclick="document.location.reload(true)"
+				location.reload();
+            });
+			
+			$("#id_table_account_user").on("click", ".c_delete_btn", function() {
+				//remove button for each entry
+				var entry = $(this).closest("tr");
+				entry.remove();   
+				
+				//update the count
+				$("#id_hidden_entry_count").val(parseInt($("#id_hidden_entry_count").val()) - 1);
+				
+				//change each id,name for the table
+				var count_index = -1;
+				$('#id_table_account_user  > tr').each(function(index, tr) {
+					if(count_index == -1){
+						//ignore the top input entry
+						count_index++;
+					}
+					else{
+						//each data entry
+					   $(this).find('td').each (function(index,td) {
+							switch (index) {
+								case 0:
+									$(this).find('input[name^="show_user_name_"]').attr("name","show_user_name_"+(count_index+1));
+									$(this).find('input[name^="user_name_"]').attr("name","user_name_"+(count_index+1));
+									break;
+									
+								case 1:
+									$(this).find('input[name^="show_user_password_"]').attr("name","show_user_password_"+(count_index+1));
+									$(this).find('input[name^="user_password_"]').attr("name","user_password_"+(count_index+1));
+									break;
+									
+								case 2:
+									$(this).find('select').attr("name","user_permission_"+(count_index+1));
+									break;
+									
+								case 3:
+								default:
+									break;
+							}
+						});
+						count_index++;
+					}
+				});
+				
+			});
+        });
+		
+    </script>
+</head>
+
+<body onload="parent.location.hash='FTPAccount'" class="modal-open">
+    <form id="language_setting" name="status">
+		<input type="hidden" maxlength="128" value="on" name="verification_status" id="id_verification_status">
+		<input type="hidden" maxlength="128" value="0" name="hidden_entry_count" id="id_hidden_entry_count">
+		<input type="hidden" id="id_hidden_user_name_1" name="hidden_user_name_1" value="">
+		<input type="hidden" id="id_hidden_user_password_1" name="hidden_user_password_1" value="">
+		<input type="hidden" id="id_hidden_user_permission_1" name="hidden_user_permission_1" value="">
+		<input type="hidden" id="id_hidden_user_name_2" name="hidden_user_name_2" value="">
+		<input type="hidden" id="id_hidden_user_password_2" name="hidden_user_password_2" value="">
+		<input type="hidden" id="id_hidden_user_permission_2" name="hidden_user_permission_2" value="">
+		<input type="hidden" id="id_hidden_user_name_3" name="hidden_user_name_3" value="">
+		<input type="hidden" id="id_hidden_user_password_3" name="hidden_user_password_3" value="">
+		<input type="hidden" id="id_hidden_user_permission_3" name="hidden_user_permission_3" value="">
+		<input type="hidden" id="id_hidden_user_name_4" name="hidden_user_name_4" value="">
+		<input type="hidden" id="id_hidden_user_password_4" name="hidden_user_password_4" value="">
+		<input type="hidden" id="id_hidden_user_permission_4" name="hidden_user_permission_4" value="">
+		<input type="hidden" id="id_hidden_user_name_5" name="hidden_user_name_5" value="">
+		<input type="hidden" id="id_hidden_user_password_5" name="hidden_user_password_5" value="">
+		<input type="hidden" id="id_hidden_user_permission_5" name="hidden_user_permission_5" value="">
+		
+		<input type="hidden" id="id_csrf_token_value" value="" name="csrf_token_value">
+		
+        <center>
+            <div id="currentPage">FTP Account</div>
+            <div class="container content-t">
+                <div class="row content-color">
+                    <!--Top Menu-->
+					<div class="container nav-fixtop">
+						<div id="mobile-bar">
+							<a class="menu-button c_page_menuButton"></a>
+							<a class="logo"></a>
+						</div>
+						<div id="header">
+							<div class="row">
+								<div class="col-md-12 col-sm-12 col-xs-12">
+									<div style="height: 10px; margin-left: 200px;">&nbsp;</div>
+									<div class="text-right" style="height: 20px; line-height: 1.3;">
+										<div class="log_in"></div><a class="Logout" href="javascript:logout(1)"><span v-html="$t('page_top_menu.str_logout')"></span></a>
+									</div>
+									<div style="height: 10px">&nbsp;</div>
+								</div>
+								<div class="col-md-12 col-sm-12 col-xs-12" style="height:15px">
+									<p class="brand-Version"><span v-html="$t('page_top_menu.str_version')"></span>:<span id="id_common_device_fw_version"></span>
+									</p>
+									<div style="height: 10px">&nbsp;</div>
+								</div>
+								<!--#exec cmd=". /sbin/update_brandlogo_hyperlink.sh"-->
+								<div class="col-md-9 col-sm-8 col-xs-6" style="height:22px">
+									<p class="brand-Name"> AX1800 Gigabit WiFi Router<span class="brand-ModelName"></span></p>
+								</div>
+								<div class="col-md-12 col-sm-12 col-xs-12">
+									<div style="height: 15px">&nbsp;</div>
+								</div>
+							</div>
+						</div>
+						<div class="row first-Menu" style="height:40px" style="display:none">
+							<div class="c_page_top_dashboard" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4" href="dh_devinfo.html">
+								<span v-html="$t('page_top_menu.str_dashboard')"></span></a>
+							</div>
+							<div class="c_page_top_configuration" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4" href="set_wan.html">
+								<span v-html="$t('page_top_menu.str_settings')"></span></a>
+							</div>
+							<div class="c_page_top_config_storage" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4 first-Menu-Sel" href="usb_account.html">
+								<span v-html="$t('page_top_menu.str_usb_storage')"></span></a>
+							</div>
+						</div>
+					</div>					
+					<!-- Left Menu -->
+                    <div class="col-md-left" id="leftarea">
+                        <div id="leftMenu" class="left-menu">
+                            <nav class="nav navbar-default navbar-static-side" role="navigation">
+                                <div class="sidebar-collapse">
+                                    <ul class="nav__list nav metismenu" id="side-menu">
+                                        <li class="c_page_top_config_storage">
+                                            <input id="externalStorage" type="radio" name="toggle" checked/>
+                                            <label for="externalStorage" class="top-menu-link">
+                                                <span class="fa fa-angle-right left-menu-tri"></span>
+                                                <span v-html="$t('page_top_menu.str_usb_storage')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+												<li class="submenu-td c_page_left_config_storage_account" id="account">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected submenu-selected" href="usb_account.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_exstorage_account_management')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_storage_ftpServer" id="ftpServer">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="usb_ftp_server.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span
+                                                                v-html="$t('config_page_left_menu.str_exstorage_ftp_server')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </nav>
+                        </div>
+                    </div>
+					
+					<!--Main-->
+					<div style="overflow:auto; height:100%">
+						<div class="col-md-right expand-transition" id="rightContent">
+							<!--<div class="TitleofContent" id="rightContentTitle">FTP Account</div>-->
+							<div class="right-content">
+								<div class="table-title" v-html="$t('config_exstorage_account.str_storage_account_title')"></div>
+                                <hr class="table-title-underline">
+								<div class="table-box-warpper table-responsive">									
+									<table class="table table-info">
+										<tbody>
+											<tr>
+												<td colspan="2">
+													<div id="aaaa" class="checker">
+														<span id="id_ver_enable_span" class="cl_lan_status">
+															<input type="checkbox" id="id_ver_enable" name="_ver_enable" value="1" >
+														</span>
+													</div>
+													<span class="checkstd" v-html="$t('config_exstorage_account.str_verification')"></span>
+												</td>
+											</tr>
+										</tbody>
+									</table>
+
+									<table class="table table-info-bg table-bordered">
+										<thead>
+											<tr>
+												<th v-html="$t('config_exstorage_account.str_user_name')"></th>
+												<th v-html="$t('config_exstorage_account.str_password')"></th>
+												<th v-html="$t('config_exstorage_account.str_permissions')"></th>
+												<th colspan="2">&nbsp;</th>
+
+											</tr>
+										</thead>
+										<tbody id="id_table_account_user">
+											<tr>
+												<td>
+													<input class="verInput" type="hidden" id="id_str_user_name" maxlength="128"/>
+													<input class="verInput" type="text" size="20" id="id_str_user_name_0" class="num" maxlength="32" :placeholder="$t('config_exstorage_account.str_user_name2')"/>
+												</td>
+												<td>
+													<input class="verInput" type="hidden" id="str_password" maxlength="128"/>
+													<input class="verInput verInput_pwd" type="text" size="20" id="str_password_0" maxlength="32" class="num" :placeholder="$t('config_exstorage_account.str_password2')"/>
+												</td>
+												<td>
+													<select class="input permissions-input verInput_select user_permission_class" id="id_user_permission" name="user_permission">
+														<option value="readAndWrite" v-html="$t('config_exstorage_account.str_read_and_write')">Read &amp; Write</option>
+														<option value="read" v-html="$t('config_exstorage_account.str_read_only')">Read Only</option>
+													</select>
+												</td>
+												<td>
+													<button class="btn btn-primary c_add_btn" style="width: 100%" v-html="$t('common_btn_list.btn_str_account_add_user')"></button>
+												</td>
+											</tr>
+										</tbody>
+									</table>
+								</div>
+								<div class="form-actions">
+									<button class="btn btn-primary " id="btnSave" type="button" name="" v-html="$t('common_btn_list.btn_str_save')"></button>
+									<button class="btncancel " id="btnCancel" type="button" name="" v-html="$t('common_btn_list.btn_str_cancel')"></button>
+								</div>
+								<br><br><br>
+							</div>
+						</div>
+					</div>
+				</div>
+					
+                <!-- Loading Modal -->
+                <div id="loader" style="display: none;">
+                    <div class="modal" role="diglog" _v-f353fd1c="">
+                        <div class="modal-dialog modal-sm">
+                            <div class="modal-content">
+                                <div class="loadingImg" _v-f353fd1c="">
+                                    <div class="row">
+                                        <div class="col-md-12">
+                                            <div class="v-spinner">
+                                                <div class="v-clip"
+                                                    style="height: 35px; width: 35px; border-width: 2px; border-style: solid; border-color: rgb(0, 104, 217) rgb(0, 104, 217) transparent; border-radius: 100%; background: transparent !important;">
+                                                    &nbsp;</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-12">
+                                            <p>
+                                                <span v-html="$t('common_str_list.str_wait')"></span>...
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </center>
+    </form>
+</body>
+
+<!--  Save config check -->
+<form id="list_init" name="init_status">
+		<input type="hidden" id="C_id_verification_status" name="C_verification_status">
+		<input type="hidden" id="C_id_hidden_user_name_1" name="C_hidden_user_name_1" value="">
+		<input type="hidden" id="C_id_hidden_user_password_1" name="C_hidden_user_password_1" value="">
+		<input type="hidden" id="C_id_hidden_user_permission_1" name="C_hidden_user_permission_1" value="">
+		<input type="hidden" id="C_id_hidden_user_name_2" name="C_hidden_user_name_2" value="">
+		<input type="hidden" id="C_id_hidden_user_password_2" name="C_hidden_user_password_2" value="">
+		<input type="hidden" id="C_id_hidden_user_permission_2" name="C_hidden_user_permission_2" value="">
+		<input type="hidden" id="C_id_hidden_user_name_3" name="C_hidden_user_name_3" value="">
+		<input type="hidden" id="C_id_hidden_user_password_3" name="C_hidden_user_password_3" value="">
+		<input type="hidden" id="C_id_hidden_user_permission_3" name="C_hidden_user_permission_3" value="">
+		<input type="hidden" id="C_id_hidden_user_name_4" name="C_hidden_user_name_4" value="">
+		<input type="hidden" id="C_id_hidden_user_password_4" name="C_hidden_user_password_4" value="">
+		<input type="hidden" id="C_id_hidden_user_permission_4" name="C_hidden_user_permission_4" value="">
+		<input type="hidden" id="C_id_hidden_user_name_5" name="C_hidden_user_name_5" value="">
+		<input type="hidden" id="C_id_hidden_user_password_5" name="C_hidden_user_password_5" value="">
+		<input type="hidden" id="C_id_hidden_user_permission_5" name="C_hidden_user_permission_5" value="">		
+</form>
+
+</html>

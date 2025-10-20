@@ -1,0 +1,107 @@
+#!/bin/sh
+# Copyright (C) 2021 WNC <www.wnc.com.tw>
+# 	Author: Jackson Shih <jackson.shih@wnc.com.tw>
+
+#common_execute_method_param "$parameter" "$permission" "$get_cmd" "$set_cmd" "xsd:$type" "$forcedinform"
+#  $forcedinform should be set to 1 if the parameter is included in the inform message otherwise empty
+#  Default of $type = string
+
+#############################
+#   Entry point functions   #
+#############################
+
+prefix_list="$prefix_list $DMROOT.Hosts."
+entry_execute_method_list="$entry_execute_method_list entry_execute_method_root_Hosts"
+#entry_execute_method_list_forcedinform="$entry_execute_method_list_forcedinform  entry_execute_method_root_Hosts"
+
+entry_execute_method_root_Hosts() {
+    case "$1" in ""|"$DMROOT."|"$DMROOT.Hosts."*)
+        common_execute_method_obj "$DMROOT.Hosts." "0"
+        common_execute_method_obj "$DMROOT.Hosts.Host." "0" "" "" "hosts_host_browse_instances $1"
+        return 0;
+    ;;
+    esac
+    return $E_INVALID_PARAMETER_NAME;
+}
+
+#######################################
+#   Data model parameters functions   #
+#######################################
+sub_entry_hosts_host() {
+    local j="$2"
+    case_param "$1" belongto "$DMROOT.Hosts.Host.$j." && {
+        common_execute_method_obj "$DMROOT.Hosts.Host.$j." "0"
+        common_execute_method_param  "$DMROOT.Hosts.Host.$j.HostName" "0" "hosts_host_get_hostname $j" 
+        common_execute_method_param  "$DMROOT.Hosts.Host.$j.IPAddress" "0" "hosts_host_get_IPAddress $j" 
+        common_execute_method_param  "$DMROOT.Hosts.Host.$j.PhysAddress" "0" "hosts_host_get_MAC $j" 
+#      common_execute_method_param  "$DMROOT.Hosts.Host.$j.Active" "0" "hosts_host_get_active $j" "" "xsd:boolean"
+#      common_execute_method_obj "$DMROOT.Hosts.Host.$j.IPv4Address." "0" "" "" "hosts_host_ipv4address_browse_instances $1 $j"
+#      common_execute_method_param  "$DMROOT.Hosts.Host.$j.InterfaceType" "0" "hosts_host_get_interfacetype $j"         
+        return 0
+    }
+    return $E_INVALID_PARAMETER_NAME;
+}
+
+hosts_host_browse_instances() {
+    local name="$1"  
+    local res
+    local type
+    local index
+    local i
+    res=`ubus call connected.device get '{"name":"iface_eth"}'`
+    echo $res > /tmp/eth_list.json
+    if [ "$res" != "" ]; then
+        json_init
+        json_load "$res" >&2
+    fi
+    json_select assoclist
+    index=1
+    json_get_type type $index
+    while json_get_type status $index && [ "$status" = "object" ]; do
+        json_select $index
+        index=$((index+1))
+        json_select ..
+    done
+    index=$((index-1))
+    for i in $(seq 1 $index)
+    do 
+        sub_entry_hosts_host   "$name" "$i"
+    done
+    return 0
+}
+
+hosts_host_get_hostname(){
+    local count
+    local value
+    json_init
+    json_load "$(cat /tmp/eth_list.json)"
+    count=$1
+    json_select assoclist
+    json_select $count
+    json_get_var value hostname
+    echo "$value"
+}
+
+hosts_host_get_IPAddress(){
+    local count
+    local value
+    json_init
+    json_load "$(cat /tmp/eth_list.json)"
+    count=$1
+    json_select assoclist
+    json_select $count
+    json_get_var value ip
+    echo "$value"
+}
+
+hosts_host_get_MAC(){
+    local count
+    local value
+    json_init
+    json_load "$(cat /tmp/eth_list.json)"
+    count=$1
+    json_select assoclist
+    json_select $count
+    json_get_var value mac
+    echo "$value"
+}

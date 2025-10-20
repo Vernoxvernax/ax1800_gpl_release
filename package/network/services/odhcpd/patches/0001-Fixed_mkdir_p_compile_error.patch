@@ -1,0 +1,12 @@
+diff -Naur orig/src/config.c new/src/config.c
+--- orig/src/config.c	2021-11-03 15:01:27.171235795 +0800
++++ new/src/config.c	2021-11-03 15:04:53.167239127 +0800
+@@ -1122,7 +1122,7 @@
+ 	if (config.dhcp_statefile) {
+ 		char *path = strdup(config.dhcp_statefile);
+ 
+-		mkdir_p(dirname(path), 0755);
++		mkdir(dirname(path), 0755);
+ 		free(path);
+ 	}
+ 

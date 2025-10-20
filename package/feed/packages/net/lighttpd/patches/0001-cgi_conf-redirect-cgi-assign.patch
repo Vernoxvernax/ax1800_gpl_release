@@ -1,0 +1,12 @@
+diff -Naur orig/doc/config/conf.d/cgi.conf new/doc/config/conf.d/cgi.conf
+--- orig/doc/config/conf.d/cgi.conf	2021-11-30 11:15:16.578875919 +0800
++++ new/doc/config/conf.d/cgi.conf	2021-11-30 11:16:10.858876797 +0800
+@@ -13,7 +13,7 @@
+ ## For PHP don't forget to set cgi.fix_pathinfo = 1 in the php.ini.
+ ##
+ cgi.assign                 = ( ".pl"  => "/usr/bin/perl",
+-                               ".cgi" => "/usr/bin/perl",
++                               ".cgi" => "",
+                                ".rb"  => "/usr/bin/ruby",
+                                ".erb" => "/usr/bin/eruby",
+                                ".py"  => "/usr/bin/python" )

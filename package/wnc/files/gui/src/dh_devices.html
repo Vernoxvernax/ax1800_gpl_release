@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <title>Devices</title>
+    <meta http-equiv="expires" content="0">
+    <meta http-equiv="cache-control" content="no-cache">
+    <meta http-equiv="pragma" content="no-cache">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<!--css-->
+    <link rel="stylesheet" href="./css/bootstrap.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/style.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/app.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/pages.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+	<!--jquery-->
+    <script src="js/jquery-3.6.0.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<!--source code-->
+    <script type="text/javascript" src="./assets/respond.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <script type="text/javascript" src="./assets/common.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    
+    <script language="javascript" type="text/javascript" src="./assets/custom.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<!--fix IE browser issue-->
+	<script src="js/polyfill.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <!--add language library part for html -->
+    <script src="js/vue.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <script src="js/vue-i18n.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <!--change the language for the layout-->
+	<script src="js/const_languages.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script src="js/gui_common_api.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script src="js/jquery.tablesorter.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script src="js/parser-network.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script src="js/dynamic_change_languages.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script>
+		function success_callback_show_dhcp(resp, status, xhr) {	
+			console.log(resp);
+			update_page_content('id_dhcp_table_list','clear');
+			var count = parseInt(resp.Information.count, 10);
+			for(var i = 0; i<count; i++){
+				update_page_content('id_dhcp_table_list','set',resp.Information.entry[i]);
+			}
+			
+			//sorting method on dhcp table list
+			var sorting_theme;
+			sorting_theme = "dark";
+				
+			$("#id_Table_sort").tablesorter({
+				theme: sorting_theme,
+				widgets: ['zebra']
+			});
+			
+			//fix the refresh button cause multiple data shown on GUI
+			$("#id_Table_sort").trigger("update");
+
+			$('#loader').hide();	
+			$('#rightContent').show();
+		}
+		
+		$(function() {
+			$('#rightContent').hide();
+			$('#loader').show();
+			common_get_data('get_dhcp',success_callback_show_dhcp);
+			
+			$("#btnRefresh").click(function(){
+				$('#rightContent').hide();
+				$('#loader').show();
+				common_get_data('get_dhcp',success_callback_show_dhcp);
+			});
+		});
+	</script>
+</head>
+
+<body class="modal-open" onload="parent.location.hash='devices'">
+    <form id="language_setting" name="status">
+		<input type="hidden" id="id_csrf_token_value" value="" name="csrf_token_value">
+        <center>
+            <div id="currentPage">devices</div>
+            <div class="container content-t">
+                <div class="row content-color">
+					<!--Top Menu-->
+					<div class="container nav-fixtop">
+						<div id="mobile-bar">
+							<a class="menu-button c_page_menuButton"></a>
+							<a class="logo"></a>
+						</div>
+						<div id="header">
+							<div class="row">
+								<div class="col-md-12 col-sm-12 col-xs-12">
+									<div style="height: 10px; margin-left: 200px;">&nbsp;</div>
+									<div class="text-right" style="height: 20px; line-height: 1.3;">
+										<div class="log_in"></div><a class="Logout" href="javascript:logout(1)"><span v-html="$t('page_top_menu.str_logout')"></span></a>
+									</div>
+									<div style="height: 10px">&nbsp;</div>
+								</div>
+								<div class="col-md-12 col-sm-12 col-xs-12" style="height:15px">
+									<p class="brand-Version"><span v-html="$t('page_top_menu.str_version')"></span>:<span id="id_common_device_fw_version"></span>
+									</p>
+									<div style="height: 10px">&nbsp;</div>
+								</div>
+								<!--#exec cmd=". /sbin/update_brandlogo_hyperlink.sh"-->
+								<div class="col-md-9 col-sm-8 col-xs-6" style="height:22px">
+									<p class="brand-Name"> AX1800 Gigabit WiFi Router<span class="brand-ModelName"></span></p>
+								</div>
+								<div class="col-md-12 col-sm-12 col-xs-12">
+									<div style="height: 15px">&nbsp;</div>
+								</div>
+							</div>
+						</div>
+						<div class="row first-Menu" style="height:40px" style="display:none">
+							<div class="c_page_top_dashboard" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4 first-Menu-Sel" href="dh_devinfo.html">
+								<span v-html="$t('page_top_menu.str_dashboard')"></span></a>
+							</div>
+							<div class="c_page_top_configuration" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4" href="set_wan.html">
+								<span v-html="$t('page_top_menu.str_settings')"></span></a>
+							</div>
+							<div class="c_page_top_config_storage" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4 " href="usb_ftp_server.html">
+								<span v-html="$t('page_top_menu.str_usb_storage')"></span></a>
+							</div>
+						</div>
+					</div>
+
+					
+					<!-- Left Menu -->
+                    <div class="col-md-left" id="leftarea">
+                        <div id="leftMenu" class="left-menu">
+                            <nav class="nav navbar-default navbar-static-side" role="navigation">
+                                <div class="sidebar-collapse">
+                                    <ul class="nav__list nav metismenu" id="side-menu">
+                                        <li>
+                                            <input id="dashboard" type="radio" name="toggle" checked/>
+                                            <label for="dashboard" class="top-menu-link ">
+                                                <span class="fa fa-angle-right left-menu-tri "></span>
+                                                <span v-html="$t('page_top_menu.str_dashboard')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td" id="systemRouter">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="dh_devinfo.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('dashboard_page_left_menu.str_dh_devinfo')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td" id="wirelessnetwork">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="dh_wireless.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('dashboard_page_left_menu.str_dh_wireless')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td" id="devices">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected submenu-selected" href="dh_devices.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('dashboard_page_left_menu.str_dh_devices')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+										<li>
+                                            <input id="lan_network" type="radio" name="toggle" />
+                                            <label for="lan_network" class="top-menu-link ">
+                                                <span class="fa fa-angle-right left-menu-tri "></span>
+                                                <span v-html="$t('dashboard_page_left_menu.str_dh_lan_network')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td" id="localnetwork">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="dh_lan.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('dashboard_page_left_menu.str_dh_lan')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td" id="systemPorts">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="dh_link.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('dashboard_page_left_menu.str_dh_link')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </nav>
+                        </div>
+                    </div>
+                    
+					<!--Main-->
+                    <div style="overflow:auto; height:100%">
+                        <div class="col-md-right expand-transition" id="rightContent" style="display:none;">                       
+                            <div class="right-content">
+                                <div class="table-title" v-html="$t('status_local_network.str_local_network_dhcp_client_table_title')"></div>
+                                <hr class="table-title-underline">
+								<div class="table-box-warpper table-responsive">
+									<table id="id_Table_sort" class="table table-info-bg table-bordered tablesorter DHCP_table">
+										<thead>
+											<tr>
+												<td v-html="$t('status_local_network.str_local_network_dhcp_client_table_clientname')"></td>
+												<td v-html="$t('status_local_network.str_local_network_dhcp_client_table_interface')"></td>
+												<td v-html="$t('status_local_network.str_local_network_dhcp_client_table_ip_address')"></td>
+												<td v-html="$t('status_local_network.str_local_network_dhcp_client_table_mac_address')"></td>
+												<td v-html="$t('status_local_network.str_local_network_dhcp_client_table_expirestime')"></td>
+											</tr>
+										</thead>
+										<tbody id="id_dhcp_table_list">
+										</tbody>
+									</table>
+								</div>
+								<div class="form-actions">
+									<button class="btn " id="btnRefresh" type="button" name="" v-html="$t('common_btn_list.btn_str_refresh')"></button>
+								</div>
+                                
+                            </div>
+                        </div>
+                    </div>
+	
+                </div>
+				
+				<!-- Loading Modal -->
+                <div id="loader" style="display: none;">
+                    <div class="modal" role="diglog" _v-f353fd1c="">
+                        <div class="modal-dialog modal-sm">
+                            <div class="modal-content">
+                                <div class="loadingImg" _v-f353fd1c="">
+                                    <div class="row">
+                                        <div class="col-md-12">
+                                            <div class="v-spinner">
+                                                <div class="v-clip" style="height: 35px; width: 35px; border-width: 2px; border-style: solid; border-color: rgb(0, 104, 217) rgb(0, 104, 217) transparent; border-radius: 100%; background: transparent !important;">&nbsp;</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-12">
+                                            <p>
+                                               <span v-html="$t('common_str_list.str_wait')"></span>...
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+               
+            </div>
+        </center>
+    </form>
+</body>
+
+</html>

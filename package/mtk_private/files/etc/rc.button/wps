@@ -1,0 +1,17 @@
+#!/bin/sh
+
+if [ "$ACTION" = "pressed" -a "$BUTTON" = "wps" ]; then
+	echo "WPS Button Pressed........." > /dev/console
+	echo "WPS Button Pressed........." >> /tmp/sysbutton
+	wps_triggered=`uci -q get wireless.wps.triggered`
+	if [ "$wps_triggered" = "1" ]; then
+		killall -SIGALRM wps_mon
+	fi
+	uci set wireless.wps.wscmode=2
+	uci set wireless.wps.triggered=1
+	uci commit
+	guiwifiwps2dat.sh
+	killall -SIGUSR1 wps_mon
+fi
+
+return 0

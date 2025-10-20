@@ -1,0 +1,6 @@
+config login
+	option username 'admin'
+	option password 'YWRtaW4='
+
+config info 'info'
+	option superuser '0'

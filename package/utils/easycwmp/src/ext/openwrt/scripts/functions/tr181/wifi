@@ -1,0 +1,821 @@
+#!/bin/sh
+# Copyright (C) 2016 MOHAMED Kallel <mohamed.kallel@yahoo.fr>
+
+#common_execute_method_param "$parameter" "$permission" "$get_cmd" "$set_cmd" "xsd:$type" "$forcedinform"
+#  $forcedinform should be set to 1 if the parameter is included in the inform message otherwise empty
+#  Default of $type = string
+
+#############################
+#   Entry point functions   #
+#############################
+
+prefix_list="$prefix_list $DMROOT.WiFi."
+entry_execute_method_list="$entry_execute_method_list entry_execute_method_root_WiFi"
+
+entry_execute_method_root_WiFi() {
+    case "$1" in ""|"$DMROOT."|"$DMROOT.WiFi."*)
+        common_execute_method_obj "$DMROOT.WiFi." "0"
+        common_execute_method_obj "$DMROOT.WiFi.Radio." "0" "" "" "wifi_radio_browse_instances $1"
+        #common_execute_method_obj "$DMROOT.WiFi.SSID." "1" "add_wifi_iface" "" "wifi_ssid_browse_instances $1"
+        common_execute_method_obj "$DMROOT.WiFi.SSID." "1" "" "" "wifi_ssid_browse_instances $1"
+        common_execute_method_obj "$DMROOT.WiFi.AccessPoint." "0"
+        #common_execute_method_obj "$DMROOT.WiFi.AccessPoint." "1" "add_wifi_iface" "" "wifi_ap_browse_instances $1"
+        common_execute_method_obj "$DMROOT.WiFi.AccessPoint." "1" "" "" "wifi_ap_browse_instances $1"
+        common_execute_method_param  "$DMROOT.WiFi.X_DT_EncryptionKey" "1" "wifi_get_XDTEncryptionKey" "wifi_set_XDTEncryptionKey"
+        return 0
+        ;;
+    esac
+    return $E_INVALID_PARAMETER_NAME;
+}
+
+sub_entry_WiFi_Radio() {
+	local j="$2"
+	local radio="$3"
+	case_param "$1" belongto "$DMROOT.WiFi.Radio.$j." && {
+		common_execute_method_obj "$DMROOT.WiFi.Radio.$j." "0"
+		common_execute_method_param  "$DMROOT.WiFi.Radio.$j.Enable" "1" "wifi_radio_get_Enable $j" "" "xsd:boolean"
+		#common_execute_method_param  "$DMROOT.WiFi.Radio.$j.Status" "0" "wifi_radio_get_Status $radio"
+		#common_execute_method_param  "$DMROOT.WiFi.Radio.$j.Name" "0" "wifi_radio_get_Name $radio"
+		common_execute_method_param  "$DMROOT.WiFi.Radio.$j.SupportedFrequencyBands" "0" "wifi_radio_get_FrequencyBands $j"
+		common_execute_method_param  "$DMROOT.WiFi.Radio.$j.OperatingFrequencyBand" "0" "wifi_radio_get_FrequencyBands $j"
+		#common_execute_method_param  "$DMROOT.WiFi.Radio.$j.ChannelsInUse" "0" "wifi_radio_get_ChannelsInUse $radio"
+		common_execute_method_param  "$DMROOT.WiFi.Radio.$j.Channel" "1" "wifi_radio_get_Channel $j" "wifi_radio_set_Channel $j" "xsd:unsignedInt"
+		#common_execute_method_param  "$DMROOT.WiFi.Radio.$j.AutoChannelSupported" "0" "echo 1" "" "xsd:boolean"
+		common_execute_method_param  "$DMROOT.WiFi.Radio.$j.AutoChannelEnable" "1" "wifi_radio_get_AutoChannelEnable $j" "wifi_radio_set_AutoChannelEnable $j" "xsd:boolean"
+		#common_execute_method_param  "$DMROOT.WiFi.Radio.$j.OperatingStandards" "1" "wifi_radio_get_OperatingStandards $radio" "wifi_radio_set_OperatingStandards $radio"
+		return 0
+	}
+	return $E_INVALID_PARAMETER_NAME;		
+}
+
+sub_entry_WiFi_SSID() {
+	local j="$2"
+	local iface="$3"
+	case_param "$1" belongto "$DMROOT.WiFi.SSID.$j." && {
+		common_execute_method_obj "$DMROOT.WiFi.SSID.$j." "1" "" "del_wifi_iface $iface"
+		#common_execute_method_param  "$DMROOT.WiFi.SSID.$j.Enable" "1" "wifi_ssid_get_Enable $iface" "wifi_ssid_set_Enable $iface" "xsd:boolean"
+		common_execute_method_param  "$DMROOT.WiFi.SSID.$j.Status" "0" "wifi_ssid_get_Status $j"
+		common_execute_method_param  "$DMROOT.WiFi.SSID.$j.Name" "0" "wifi_ssid_get_Name $j"
+		#common_execute_method_param  "$DMROOT.WiFi.SSID.$j.LowerLayers" "1" "wifi_ssid_get_LowerLayers $iface" "wifi_ssid_set_LowerLayers $iface"
+		common_execute_method_param  "$DMROOT.WiFi.SSID.$j.SSID" "1" "wifi_ssid_get_SSID $j" "wifi_ssid_set_SSID $j"
+		#common_execute_method_param  "$DMROOT.WiFi.SSID.$j.X_IPInterface" "1" "wifi_ssid_get_X_IPInterface $iface" "wifi_ssid_set_X_IPInterface $iface"
+		return 0
+	}
+	return $E_INVALID_PARAMETER_NAME;		
+}
+
+sub_entry_WiFi_AccessPoint() {
+	local j="$2"
+	local iface="$3"
+	case_param "$1" belongto "$DMROOT.WiFi.AccessPoint.$j." && {
+        common_execute_method_obj "$DMROOT.WiFi.AccessPoint.$j." "1" "" "del_wifi_iface $iface"
+        #common_execute_method_param  "$DMROOT.WiFi.AccessPoint.$j.Enable" "1" "wifi_ap_get_Enable $iface" "wifi_ap_set_Enable $iface" "xsd:boolean"
+        #common_execute_method_param  "$DMROOT.WiFi.AccessPoint.$j.Status" "0" "wifi_ap_get_Status $iface"
+        #common_execute_method_param  "$DMROOT.WiFi.AccessPoint.$j.SSIDReference" "0" "echo $DMROOT.WiFi.SSID.$j."
+        #common_execute_method_obj "$DMROOT.WiFi.AccessPoint.$j.Security." "0"
+        common_execute_method_param  "$DMROOT.WiFi.AccessPoint.$j.Security.ModesSupported" "0" "wifi_ap_get_ModesSupported $j"
+        common_execute_method_param  "$DMROOT.WiFi.AccessPoint.$j.Security.ModeEnabled" "1" "wifi_ap_get_ModeEnabled $j" "wifi_ap_set_ModeEnabled $j"
+        #common_execute_method_param  "$DMROOT.WiFi.AccessPoint.$j.Security.WEPKey" "1" "wifi_get_secret" "wifi_ap_set_WEPKey $iface" "xsd:hexBinary­"
+        #common_execute_method_param  "$DMROOT.WiFi.AccessPoint.$j.Security.PreSharedKey" "1" "wifi_get_secret" "wifi_ap_set_PreSharedKey $iface" "xsd:hexBinary­"
+        common_execute_method_param  "$DMROOT.WiFi.AccessPoint.$j.Security.KeyPassphrase" "1" "wifi_get_secret $j" "wifi_ap_set_KeyPassphrase $j"
+        common_execute_method_param  "$DMROOT.WiFi.AccessPoint.$j.Security.X_DT_EncryptedKeyPassphrase" "0" "wifi_get_XDTEncryptedKeyPassphrase $j" 
+        common_execute_method_obj "$DMROOT.WiFi.AccessPoint.$j.WPS." "0"
+        common_execute_method_param  "$DMROOT.WiFi.AccessPoint.$j.WPS.Enable" "1" "wps_get_enable $j" "" "xsd:boolean"
+        common_execute_method_param  "$DMROOT.WiFi.AccessPoint.$j.WPS.ConfigMethodsSupported" "1" "wps_get_method $j" 
+        common_execute_method_param  "$DMROOT.WiFi.AccessPoint.$j.WPS.ConfigMethodsEnabled" "1" "wps_get_method_enabled $j"  "wps_set_method_enabled $j" 
+        common_execute_method_param  "$DMROOT.WiFi.AccessPoint.$j.WPS.Status" "1" "wps_get_status $j"
+        common_execute_method_param  "$DMROOT.WiFi.AccessPoint.$j.WPS.Version" "1" "wps_get_version $j"
+        #X_DT_ConnectionStatus not support yet!
+        #common_execute_method_param  "$DMROOT.WiFi.AccessPoint.$j.WPS.X_DT_ConnectionStatus" "1" "wps_get_version $j"
+        common_execute_method_param  "$DMROOT.WiFi.AccessPoint.$j.WPS.X_DT_PressPushButton" "1" "wps_get_trigger $j" "wps_set_trigger $j"
+        common_execute_method_param  "$DMROOT.WiFi.AccessPoint.$j.AssociatedDeviceNumberOfEntries" "1" "wifi_ap_get_dev_No $j" 
+        common_execute_method_obj "$DMROOT.WiFi.AccessPoint.$j.AssociatedDevice." "0"
+        common_execute_method_obj  "$DMROOT.WiFi.AccessPoint.$j.AssociatedDevice." "1" "" "" "wifi_ap_device_browse_instances $1 $j"
+        return 0
+	}
+	return $E_INVALID_PARAMETER_NAME;		
+}
+
+
+wifi_radio_get_max_instance() {
+	local max=`$UCI_SHOW -X wireless | grep "wifi_radio_instance" | cut -d'=' -f2 | sed 's/[^0-9]*//g' | sort -nru | head -1`
+	echo ${max:-0}
+}
+
+wifi_iface_get_max_instance() {
+	local max=`$UCI_SHOW -X wireless | grep "wifi_iface_instance" | cut -d'=' -f2 | sed 's/[^0-9]*//g' | sort -nru | head -1`
+	echo ${max:-0}
+}
+
+wifi_radio_update_instance() {
+	local radio="$1"
+ 	local instance=`$UCI_GET $radio.wifi_radio_instance`
+ 	if [ -z "$instance" ]; then
+		instance=`wifi_radio_get_max_instance`
+		$UCI_SET $radio.wifi_radio_instance=$((++instance))
+		$UCI_COMMIT
+	fi
+	echo $instance
+}
+
+wifi_iface_update_instance() {
+	local iface="$1"
+	local instance=`$UCI_GET $iface.wifi_iface_instance`
+	if [ -z "$instance" ]; then
+		instance=`wifi_iface_get_max_instance`
+		$UCI_SET $iface.wifi_iface_instance=$((++instance))
+		$UCI_COMMIT
+	fi
+	echo $instance
+}
+
+wifi_radio_browse_instances() {
+	local radio radios=`$UCI_SHOW -X wireless | grep "wireless\..*=wifi-device" | cut -d "=" -f 1`
+	for radio in $radios; do
+		local j=`wifi_radio_update_instance $radio`
+		sub_entry_WiFi_Radio  "$1" "$j" "$radio"
+	done
+}
+
+wifi_ssid_browse_instances() {
+	#local iface ifaces=`$UCI_SHOW -X wireless | grep "wireless\..*=wifi-iface" | cut -d "=" -f 1`
+    local iface ifaces=`/$UCI_SHOW -X wireless | grep "wireless\.[1-9]*g=wifi-iface" | cut -d "=" -f 1`
+    local j=0
+     local value
+	for iface in $ifaces; do
+		j=$((++j))
+		sub_entry_WiFi_SSID  "$1" "$j" "$iface"
+	done
+    ####### add guest #########
+    value=`ubus call wireless.ext get '{"name":"iface_guest"}' | jsonfilter -e '@.enable2g' `
+    #if  [ $value == "on" ]; then
+         j=$((++j))
+         sub_entry_WiFi_SSID  "$1" "$j" "guest_2g"
+    #fi
+     value=`ubus call wireless.ext get '{"name":"iface_guest"}' | jsonfilter -e '@.enable5g' `
+    #if  [ $value == "on" ]; then
+         j=$((++j))
+         sub_entry_WiFi_SSID  "$1" "$j" "guest_5g"
+    #fi
+}
+
+wifi_ap_browse_instances() {
+	#local iface ifaces=`$UCI_SHOW -X wireless | grep "wireless\..*=wifi-iface" | cut -d "=" -f 1`
+    local iface ifaces=`$UCI_SHOW -X wireless | grep "wireless\.[1-9]*g=wifi-iface" | cut -d "=" -f 1`
+    local j=0
+    local value
+	for iface in $ifaces; do
+		#local j=`wifi_iface_update_instance $iface`
+        j=$((++j))
+		sub_entry_WiFi_AccessPoint  "$1" "$j" "$iface"
+	done
+    ####### add guest #########
+    value=`ubus call wireless.ext get '{"name":"iface_guest"}' | jsonfilter -e '@.enable2g' `
+    if  [ $value == "on" ]; then
+         j=$((++j))
+         sub_entry_WiFi_AccessPoint  "$1" "$j" "guest_2g"
+    fi
+    
+    value=`ubus call wireless.ext get '{"name":"iface_guest"}' | jsonfilter -e '@.enable5g' `
+    if  [ $value == "on" ]; then
+         j=$((++j))
+         sub_entry_WiFi_AccessPoint  "$1" "$j" "guest_5g"
+    fi
+}
+
+add_wifi_iface() {
+	local instance=`wifi_iface_get_max_instance`
+	local section=`$UCI_ADD  wireless wifi-iface`
+    
+	$UCI_SET wireless.$section.wifi_iface_instance=$((++instance))
+	$UCI_COMMIT
+	echo $instance
+}
+
+del_wifi_iface() {
+	local iface="$1"
+	$UCI_DELETE $iface
+	$UCI_COMMIT
+	return 0
+}
+
+wifi_radio_get_Enable() {
+    local value
+    if [ "$1" = "1" ]; then
+        value=`$UCI_GET wireless.2g.disabled`
+    else
+        value=`$UCI_GET wireless.5g.disabled`
+    fi
+    [ "$value" = "1" ] && echo "0" || echo "1"
+}
+
+wifi_radio_set_Enable() {
+	local ret
+	common_set_bool "$1.disabled" "$2" "" "1"
+	ret=$?
+	return $ret
+}
+
+wifi_radio_get_Status() {
+	local device=${1#*.}
+	local res up
+
+	res=`ubus call network.wireless status`
+	if [ "$res" != "" ]; then
+		json_init
+		json_load "$res" >&2
+		json_select "$device" >&2
+		json_get_var up up >&2
+	fi
+	[ "$up" = "1" ] && echo Up || echo Down
+}
+
+wifi_radio_get_Name() {
+	echo ${1#*.}
+}
+
+wifi_radio_get_FrequencyBands() {
+	[ "$1" = "1" ] && echo "2.4GHz" || echo "5GHz"
+}
+
+wifi_radio_get_ChannelsInUse() {
+	local freq="`iw phy phy0 info | grep  MHz.*dBm | awk -F'[][]' '{print $2}' |  tr '\n' ','`"
+	echo ${freq%,}
+}
+
+wifi_radio_get_Channel() {
+    local value=0
+    if [ "$1" = "1" ]; then
+        value=`iwconfig ra0  | grep Channel | sed 's/.*=//' | sed 's/ .*//'`
+    else
+        value=`iwconfig rax0  | grep Channel | sed 's/.*=//' | sed 's/ .*//'`
+    fi
+    echo $value
+}
+
+wifi_radio_set_Channel() {
+    local channel=$2
+    local dev
+    local res
+	if [ "$1" = "1" ]; then
+        dev="device_radio0"
+     elif [ "$1" = "2" ]; then
+        dev="device_radio1"
+     else
+        return 1
+     fi
+     res=`ubus call wireless.ext set '{"name":'"'$dev'"',"args":"{\"channel\" :\"'$channel'\"}"}' | jsonfilter -e '@.errno'`
+     
+     if [ "$res" = "0" ]; then
+        common_execute_command_in_apply_service "ubus call wireless.ext event '{\"name\":\"restart\"}'"
+        return 0
+     else
+        return 1
+     fi
+}
+
+wifi_radio_get_AutoChannelEnable() {
+    local value=0
+    case "$1" in
+    "1"*)
+        value=`ubus call wireless.ext get '{"name":"device_radio0"}'  | jsonfilter -e '@.autochannelselect' `
+        ;;
+     "2"*)
+        value=`ubus call wireless.ext get '{"name":"device_radio1"}'  | jsonfilter -e '@.autochannelselect' `
+        ;;
+     *)
+        value="not support"
+        ;;
+     esac
+    echo $value
+}
+
+wifi_radio_set_AutoChannelEnable() {
+     local value=$2
+     local channel
+     local dev
+     local res
+     if [ "$1" = "1" ]; then
+        dev="device_radio0"
+        channel=`iwconfig ra0  | grep Channel | sed 's/.*=//' | sed 's/ .*//'`
+     elif [ "$1" = "2" ]; then
+        dev="device_radio1"
+        channel=`iwconfig rax0  | grep Channel | sed 's/.*=//' | sed 's/ .*//'`
+     else
+        return 1
+     fi
+     
+	if [ "$value" = "1" -o "$value" = "true" ]; then
+		res=`ubus call wireless.ext set '{"name":'"'$dev'"',"args":"{\"autochannelselect\" :\"1\"}"}' | jsonfilter -e '@.errno'`
+        res=`ubus call wireless.ext set '{"name":'"'$dev'"',"args":"{\"channel\" :\"0\"}"}'| jsonfilter -e '@.errno'`
+	else
+		res=`ubus call wireless.ext set '{"name":'"'$dev'"',"args":"{\"autochannelselect\" :\"0\"}"}' | jsonfilter -e '@.errno'`
+        res=`ubus call wireless.ext set '{"name":'"'$dev'"',"args":"{\"channel\" :\"'$channel'\"}"}'| jsonfilter -e '@.errno'`
+	fi	
+    
+    if [ "$res" = "0" ]; then
+        common_execute_command_in_apply_service "ubus call wireless.ext event '{\"name\":\"restart\"}'"
+        return 0
+     else
+        return 1
+     fi
+}
+
+wifi_radio_get_OperatingStandards() {
+	local val=`$UCI_GET $1.hwmode`
+	echo ${val#11}
+}
+
+wifi_radio_set_OperatingStandards() {
+	$UCI_SET $1.hwmode=11$2
+}
+
+wifi_ssid_get_Enable() {
+   
+    local val
+    case "$1" in
+        "wireless.2g" | "wireless.5g" )
+            val=`$UCI_GET $1.disabled`
+            ;;
+         "guest_2g")
+            val=`$UCI_GET wireless.guest.enable2g`
+            ;;
+         "guest_5g")
+            val=`$UCI_GET wireless.guest.enable5g`
+            ;;
+         *)
+            ;;
+     esac
+    
+	[ "$val" = "1" ] || [ "$val" = "off" ] && echo "0" || echo "1"
+}
+
+wifi_ssid_set_Enable() {
+	local ret
+	common_set_bool "$1.disabled" "$2" "" "1"
+	ret=$?
+	return $ret
+}
+
+wifi_ssid_get_Status() {
+    local val
+    case "$1" in
+        "1")
+            val=`$UCI_GET wireless.2g.disabled`
+            ;;
+         "2")
+            val=`$UCI_GET wireless.5g.disabled`
+            ;;
+         "3")
+            val=`$UCI_GET wireless.guest.enable2g`
+            ;;
+         "4")
+            val=`$UCI_GET wireless.guest.enable5g`
+            ;;
+         *)
+            ;;
+     esac
+    [ "$val" == "1"  ] || [ "$val" == "off" ] && echo "Down" || echo "Up"
+}
+
+wifi_ssid_get_Name() {
+    local val
+   case "$1" in
+        "1")
+            val=`$UCI_GET wireless.2g.ssid`
+            ;;
+         "2")
+            val=`$UCI_GET wireless.5g.ssid`
+            ;;
+         "3")
+            val=`$UCI_GET wireless.guest.ssid2g`
+            ;;
+         "4")
+            val=`$UCI_GET wireless.guest.ssid5g`
+            ;;
+         *)
+            ;;
+     esac
+     echo $val
+}
+
+wifi_ssid_get_LowerLayers() {
+	local device=`$UCI_GET $1.device`
+	local instance=`$UCI_GET wireless.$device.wifi_radio_instance`
+	[ "$instance" != "" ] && echo "$DMROOT.WiFi.Radio.$instance."
+}
+
+wifi_ssid_set_LowerLayers() {
+	local tmp=${2#$DMROOT.WiFi.Radio.}
+	[ "$tmp" = "$2" ] && return
+	local instance=${tmp%.}
+	[ "$tmp" = "$instance" ] && return
+	local device=`$UCI_SHOW -X wireless | grep "wifi_radio_instance=$instance" | cut -d'.' -f2`
+	$UCI_SET $1.device=$device
+}
+
+wifi_ssid_get_SSID() {
+     local val
+    case "$1" in
+        "1")
+            val=`$UCI_GET wireless.2g.ssid`
+            ;;
+         "2")
+            val=`$UCI_GET wireless.5g.ssid`
+            ;;
+         "3")
+            val=`$UCI_GET wireless.guest.ssid2g`
+            ;;
+         "4")
+            val=`$UCI_GET wireless.guest.ssid5g`
+            ;;
+         *)
+            ;;
+     esac
+     echo $val
+}
+
+wifi_ssid_set_SSID() {
+    local itf
+    local res
+    local ssid=$2
+     if [ "$1" = "1" ]; then
+        itf="wifi_2g"
+        channel=`iwconfig ra0  | grep Channel | sed 's/.*=//' | sed 's/ .*//'`
+     elif [ "$1" = "2" ]; then
+        itf="wifi_5g"
+     else
+        return 1
+     fi
+     res=`ubus call wireless.ext set '{"name":'"'$itf'"',"args":"{\"ssid\" :\"'$ssid'\"}"}'| jsonfilter -e '@.errno'`
+     
+    if [ "$res" = "0" ]; then
+        common_execute_command_in_apply_service "ubus call wireless.ext event '{\"name\":\"restart\"}'"
+        return 0
+     else
+        return 1
+     fi     
+}
+
+wifi_ssid_get_X_IPInterface() {
+	local network=`$UCI_GET $1.network`
+	local instance=`$UCI_GET network.$network.ip_int_instance`
+	[ "$instance" != "" ] && echo "$DMROOT.IP.Interface.$instance."
+}
+
+wifi_ssid_set_X_IPInterface() {
+	local tmp=${2#$DMROOT.IP.Interface.}
+	[ "$tmp" = "$2" ] && return
+	local instance=${tmp%.}
+	[ "$tmp" = "$instance" ] && return
+	local network=`$UCI_SHOW -X network | grep "ip_int_instance=$instance" | cut -d'.' -f2`
+	$UCI_SET $1.network=$network
+}
+
+wifi_ap_get_Enable() {
+	local val=`$UCI_GET $1.disabled`
+	[ "$val" = "1" ] && echo "0" || echo "1"
+}
+
+wifi_ap_set_Enable() {
+	local ret
+	common_set_bool "$1.disabled" "$2" "" "1"
+	ret=$?
+	return $ret
+}
+
+wifi_ap_get_Status() {
+	local name=`wifi_ssid_get_Name $1`
+	[ "$name" != "" ] && echo Enabled || echo Disabled
+}
+
+wifi_ap_get_ModesSupported() {
+	#echo "None,WEP-64,WEP-128,WPA-Personal,WPA2-Personal,WPA-WPA2-Personal,WPA-Enterprise,WPA2-Enterprise,WPA-WPA2-Enterprise"
+    case "$1" in 
+    "1" | "2")
+        echo "None,WPA2-Personal,WPA3-Personal,WPA2-WPA3-Personal"
+        ;;
+    *)
+        echo "None"
+        ;;
+     esac
+}
+
+wifi_ap_get_ModeEnabled() {
+	local key
+    local itf
+  
+    case "$1" in
+        "1"*)
+            itf="wireless.2g"
+            ;;
+         "2"*)
+            itf="wireless.5g"
+            ;;
+         *)
+            itf= ""
+            ;;
+     esac
+  
+	#local encryption=`$UCI_GET $1.encryption`
+    local encryption=`$UCI_GET $itf.auth`
+	
+	case "$encryption" in
+        "wpa2_personal")
+            echo "WPA2-Personal"
+            ;;
+        "wpa3_personal")
+            echo "WPA3-Personal"
+            ;;
+         "wpa2_wpa3_personal")
+            echo "WPA2-WPA3-Personal"
+            ;;
+		*)
+			echo "None"
+			;;
+	esac
+}
+
+wifi_ap_set_ModeEnabled() {
+	local key
+	local encryption=`wifi_ap_get_ModeEnabled $1`
+    local res
+    local itf
+     if [ "$1" = "1" ]; then
+        itf="iface_2g"
+     elif [ "$1" = "2" ]; then
+        itf="iface_5g"
+     else
+        return 1
+     fi
+    
+	[ "$encryption" = "$2" ] && return 0
+	
+	case "$2" in
+		"WPA2-Personal")
+			#$UCI_SET $1.encryption="psk2"
+            res=`ubus call wireless.ext set '{"name":'"'$itf'"',"args":"{\"auth\" :\"wpa2_personal\"}"}' | jsonfilter -e '@.errno'`
+			;;
+        "WPA3-Personal")
+            res=`ubus call wireless.ext set '{"name":'"'$itf'"',"args":"{\"auth\" :\"wpa3_personal\"}"}' | jsonfilter -e '@.errno'`
+            ;;
+         "WPA2-WPA3-Personal")
+            res=`ubus call wireless.ext set '{"name":'"'$itf'"',"args":"{\"auth\" :\"wpa2_wpa3_personal\"}"}' | jsonfilter -e '@.errno'`
+            ;;
+		"WPA-WPA2-Personal")
+            #not support
+            return 1
+			$UCI_SET $1.encryption="psk-mixed"
+			;;
+		"WPA-Personal")
+            #not support
+            return 1
+			$UCI_SET $1.encryption="psk"
+			;;
+		"WPA2-Enterprise")
+            #not support
+            return 1
+			$UCI_SET $1.encryption="wpa2"
+			;;
+		"WPA-WPA2-Enterprise")
+            #not support
+            return 1
+			$UCI_SET $1.encryption="wpa-mixed"
+			;;
+		"WPA-Enterprise")
+            #not support
+            return 1
+			$UCI_SET $1.encryption="wpa"
+			;;
+		"WEP-64")
+            #not support
+            return 1
+			$UCI_SET $1.encryption=wep
+			$UCI_SET $1.key=1
+			$UCI_SET $1.key1="0123456789012"
+			;;
+		"WEP-128")
+            #not support
+            return 1
+			$UCI_SET $1.encryption=wep
+			$UCI_SET $1.key=1
+			$UCI_SET $1.key1="01234567890123456789012345"
+			;;
+		"None")
+            res=`ubus call wireless.ext set '{"name":'"'$itf'"',"args":"{\"auth\" :\"disabled\"}"}'| jsonfilter -e '@.errno'`
+			#$UCI_SET $1.encryption=
+			#$UCI_SET $1.key=
+			;;
+	esac
+    if [ "$res" = "0" ]; then
+        common_execute_command_in_apply_service "ubus call wireless.ext event '{\"name\":\"restart\"}'"
+        return 0
+     else
+        return 1
+     fi
+}
+
+wifi_get_secret() {
+    local value
+    if [ "$1" = "1" ]; then
+        value=`ubus call wireless.ext get '{"name":"iface_2g"}'  | jsonfilter -e '@.key'`
+    elif [ "$1" = "2" ]; then
+        value=`ubus call wireless.ext get '{"name":"iface_5g"}'  | jsonfilter -e '@.key' `
+    else
+        echo "not support"
+    fi
+    echo $value
+}
+
+wifi_get_XDTEncryptedKeyPassphrase(){
+    ## WNC:: TODO
+    local value
+    if [ "$1" = "1" ]; then
+        value=`ubus call wireless.ext get '{"name":"iface_2g"}'  | jsonfilter -e '@.key'`
+    elif [ "$1" = "2" ]; then
+        value=`ubus call wireless.ext get '{"name":"iface_5g"}'  | jsonfilter -e '@.key' `
+    else
+        echo "not support"
+    fi
+    echo $value
+}
+
+wifi_ap_set_WEPKey() {
+	$UCI_SET $1.key=1
+	$UCI_SET $1.key1=$2
+	return 0
+}
+
+wifi_ap_set_PreSharedKey() {
+	$UCI_SET $1.key=$2
+	return 0
+}
+
+wifi_ap_set_KeyPassphrase() {
+	$UCI_SET $1.key=$2
+	return 0
+}
+
+wifi_get_XDTEncryptionKey(){
+    ## WNC:: TODO
+    local value
+    value=`ubus call wireless.ext get '{"name":"iface_2g"}'  | jsonfilter -e '@.key'`
+    echo "$value"
+}
+
+wifi_set_XDTEncryptionKey(){
+    return 0
+}
+
+wps_get_enable(){
+    local value
+    value=`ubus call wireless.ext get '{"name":"itf_wps"}' | jsonfilter -e '@.enabled'`
+    if [ "$value" = "on" ] || [ "$value" = "1" ]; then
+        echo "1"
+     else
+        echo "0"
+    fi
+}
+
+wps_set_enable(){
+    local value=$2
+    local res
+    res=`ubus call wireless.ext set '{"name":"itf_wps","args":"{\"enabled\" :\"'$value'\"}"}'| jsonfilter -e '@.errno'`
+	if [ "$res" = "0" ]; then
+        common_execute_command_in_apply_service "ubus call wireless.ext event '{\"name\":\"restart\"}'"
+        return 0
+     else
+        return 1
+     fi
+}
+
+wps_get_method(){
+    echo "PhysicalPushButton"
+}
+
+wps_get_method_enabled(){
+    local value
+    value=`ubus call wireless.ext get '{"name":"itf_wps"}' | jsonfilter -e '@.wscmode'`
+    if [ "$value" = "2" ]; then
+        echo "PhysicalPushButton"
+     else 
+        echo "Unknow"
+     fi    
+}
+
+wps_set_method_enabled(){
+    local value=$2
+    local res=1
+    case "$value" in
+		"PhysicalPushButton")
+	        res=`ubus call wireless.ext set '{"name":"itf_wps","args":"{\"wscmode\" :\"2\"}"}' | jsonfilter -e '@.errno'`
+			;;
+    esac
+    
+    if [ "$res" = "0" ]; then
+        common_execute_command_in_apply_service "ubus call wireless.ext event '{\"name\":\"restart\"}'"
+        return 0
+     else
+        return 1
+    fi
+}
+
+wps_get_status(){
+    echo "Configured"
+}
+wps_get_version(){
+    echo "2.0"
+}
+
+wps_get_trigger(){
+    local value
+    value=`ubus call wireless.ext get '{"name":"itf_wps"}' | jsonfilter -e '@.triggered'`
+    echo "$value"
+}
+
+wps_set_trigger(){
+    local value=$2
+    local res
+    res=`ubus call wireless.ext set '{"name":"itf_wps","args":"{\"triggered\" :\"'$value'\"}"}'| jsonfilter -e '@.errno'`
+	if [ "$res" = "0" ]; then
+        common_execute_command_in_apply_service "ubus call wireless.ext event '{\"name\":\"restart\"}'"
+        return 0
+     else
+        return 1
+     fi
+}
+
+wifi_ap_get_dev_No(){
+    local res
+    local count=0
+    local itf
+    
+    case "$1" in
+    "1"*)
+        itf="iface_2g"
+        ;;
+     "2"*)
+        itf="iface_5g"
+        ;;
+     esac    
+     
+     res=`ubus call connected.device get '{"name":'"\"$itf\""'}'`
+     echo $res > /tmp/wifi_list.json
+     if [ "$res" != "" ]; then
+        json_init
+        json_load "$res" >&2
+     fi
+
+    json_select assoclist
+    index=1
+    while json_get_type status $index && [ "$status" = "object" ]; do
+        json_select $index
+        index=$((index+1))
+	json_select ..
+    done
+    index=$((index-1))
+    echo $index
+}
+
+sub_entry_wifi_ap_device (){
+    local i=$2
+    local j=$3
+    case_param "$1" belongto "$DMROOT.WiFi.AccessPoint.$i.AssociatedDevice.$j" && {
+        common_execute_method_obj "$DMROOT.WiFi.AccessPoint.$i.AssociatedDevice.$j." "0"
+        common_execute_method_param  "$DMROOT.WiFi.AccessPoint.$i.AssociatedDevice.$j.SignalStrength" "1" "wifi_ap_device_RSSI $i $j"
+        common_execute_method_param  "$DMROOT.WiFi.AccessPoint.$i.AssociatedDevice.$j.MACAddress" "1" "wifi_ap_device_MAC $i $j"
+        return 0
+    }
+    return $E_INVALID_PARAMETER_NAME;		
+}
+
+wifi_ap_device_browse_instances(){
+    local count
+    local i=$2
+    local j
+    count=`wifi_ap_get_dev_No $2`
+    for j in $(seq 1 $count); do
+        sub_entry_wifi_ap_device  "$1" "$i" "$j"
+    done
+}
+
+wifi_ap_device_RSSI(){
+    json_init
+    json_load "$(cat /tmp/wifi_list.json)"
+    count=$2
+    json_select assoclist
+    json_select $count
+    json_get_var value rssi
+    echo "$value"
+}
+
+wifi_ap_device_MAC(){
+    json_init
+    json_load "$(cat /tmp/wifi_list.json)"
+    count=$2
+    json_select assoclist
+    json_select $count
+    json_get_var value mac
+    echo "$value"
+}
+

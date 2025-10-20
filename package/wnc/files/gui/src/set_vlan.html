@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <title>VLAN</title>
+    <meta http-equiv="expires" content="0">
+    <meta http-equiv="cache-control" content="no-cache">
+    <meta http-equiv="pragma" content="no-cache">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<!--css-->
+    <link rel="stylesheet" href="./css/bootstrap.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/style.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/app.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/pages.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+	<!--jquery-->
+    <script src="js/jquery-3.6.0.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<!--source code-->
+    <script type="text/javascript" src="./assets/respond.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    
+    <script language="javascript" type="text/javascript" src="./assets/custom.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<!--fix IE browser issue-->
+	<script src="js/polyfill.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <!--add language library part for html -->
+    <script src="js/vue.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <script src="js/vue-i18n.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<!--change the language for the layout-->
+	<script src="js/const_languages.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script src="js/gui_common_api.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script src="js/dynamic_change_languages.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script>
+		// Sync: displayed form data (by id) -> hidden form data (by id)
+		function update_hidden_data() {
+			//console.log("a id_vlan_enable is " + update_page_content('id_vlan_enable', 'get'));
+			//console.log("b id_vlan_enable is " + update_page_content('id_vlan_enable', 'get','value'));
+			
+			update_page_content('id_hidden_vlan_wan_vid', 'set', update_page_content('id_str_vlan_id_0', 'get'));
+			update_page_content('id_hidden_vlan_wan_tag', 'set', update_page_content('id_vlan_tag', 'get', 'value'));
+			update_page_content('id_hidden_vlan_wan_priority', 'set', update_page_content('vlan_priority_0', 'get'));
+
+			update_page_content('id_hidden_vlan_lan2_vid', 'set', update_page_content('id_str_vlan_id_e2', 'get'));
+			update_page_content('id_hidden_vlan_lan2_tag', 'set', update_page_content('id_vlan_tag_e2', 'get', 'value'));
+			update_page_content('id_hidden_vlan_lan2_priority', 'set', update_page_content('vlan_priority_e2', 'get'));
+
+			update_page_content('id_hidden_vlan_lan3_vid', 'set', update_page_content('id_str_vlan_id_1', 'get'));
+			update_page_content('id_hidden_vlan_lan3_tag', 'set', update_page_content('id_vlan_tag_e3', 'get', 'value'));
+			update_page_content('id_hidden_vlan_lan3_priority', 'set', update_page_content('vlan_priority_1', 'get'));
+
+			update_page_content('id_hidden_vlan_lan4_vid', 'set', update_page_content('id_str_vlan_id_2', 'get'));
+			update_page_content('id_hidden_vlan_lan4_tag', 'set', update_page_content('id_vlan_tag_e4', 'get', 'value'));
+			update_page_content('id_hidden_vlan_lan4_priority', 'set', update_page_content('vlan_priority_2', 'get'));
+			
+			update_page_content('id_hidden_mpdn_wan_vid', 'set', update_page_content('id_str_mpdn_id_main', 'get'));
+			update_page_content('id_hidden_mpdn_wantv_vid', 'set', update_page_content('id_str_mpdn_id_tv', 'get'));
+		}
+		
+		function check_requirement(){
+			var vlan_status = parseInt(update_page_content('id_hidden_vlan_status', 'get'));
+			
+			if(vlan_status == 1){ // VLAN mode
+				var wan_vid0 = parseInt(update_page_content('id_hidden_vlan_wan_vid', 'get'));
+				var lan_vid2 = parseInt(update_page_content('id_hidden_vlan_lan2_vid', 'get'));
+				var lan_vid3 = parseInt(update_page_content('id_hidden_vlan_lan3_vid', 'get'));
+				var lan_vid4 = parseInt(update_page_content('id_hidden_vlan_lan4_vid', 'get'));
+				
+				console.log("wan_vid0 = " + wan_vid0);
+				console.log("lan_vid2 = " + lan_vid2);
+				console.log("lan_vid3 = " + lan_vid3);
+				console.log("lan_vid4 = " + lan_vid4);
+
+				// check duplicate vid ()
+				if(parseInt(wan_vid0) !=0 ){
+					if((wan_vid0 == lan_vid2) || (wan_vid0 == lan_vid3) || (wan_vid0==lan_vid4))
+						return false;
+				}
+				/*
+				if(parseInt(lan_vid3) !=0 ){
+					if((lan_vid3 == wan_vid0) || (lan_vid3==lan_vid4))
+						return false;
+				}
+				if(parseInt(lan_vid4) !=0 ){
+					if((lan_vid4 == wan_vid0) || (lan_vid4==lan_vid3))
+						return false;
+				}
+				*/
+				
+				//check vid range
+				if( parseInt(wan_vid0)!=0 && (parseInt(wan_vid0)<3  || parseInt(wan_vid0)>4094)){
+					console.log("wan_vid is invalid");
+					return false;
+				}
+				else if( parseInt(wan_vid0)==0){
+					console.log("wan_vid is invalid for zero");
+					return false;
+				}
+				else if( parseInt(lan_vid2)!=0 && (parseInt(lan_vid2)<3  || parseInt(lan_vid2)>4094)){
+					console.log("lan_vid2 is invalid");
+					return false;
+				}
+				else if( parseInt(lan_vid3)!=0 && (parseInt(lan_vid3)<3  || parseInt(lan_vid3)>4094)){
+					console.log("lan_vid3 is invalid");
+					return false;
+				}
+				else if( parseInt(lan_vid4)!=0 && (parseInt(lan_vid4)<3  || parseInt(lan_vid4)>4094)){
+					console.log("lan_vid4 is invalid");
+					return false;
+				}
+				else
+					return true;
+
+			}
+			else if(vlan_status == 2){ // MPDN mode
+				var wan_vid = parseInt(update_page_content('id_hidden_mpdn_wan_vid', 'get'));
+				var wantv_vid = parseInt(update_page_content('id_hidden_mpdn_wantv_vid', 'get'));
+				
+				console.log("wan_vid=" + wan_vid + ", wantv_vid=" + wantv_vid);
+
+				//check wan_vid range
+				if(parseInt(wan_vid) == 0){
+					console.log("wan_vid is invalid for zero");
+					return false;
+				}
+				
+				if((parseInt(wan_vid) < 3)  || (parseInt(wan_vid) > 4094)){
+					console.log("wan_vid is invalid");
+					return false;
+				}
+				
+				//check wantv_vid range
+				if(parseInt(wantv_vid)==0){
+					console.log("wantv_vid is invalid for zero");
+					return false;
+				}
+				if((parseInt(wantv_vid) < 3)  || (parseInt(wantv_vid) > 4094)){
+					console.log("wantv_vid is invalid");
+					return false;
+				}
+				
+				// check duplicate vid
+				if(parseInt(wan_vid) == parseInt(wantv_vid)){
+					console.log("wan_vid is equal to wantv_vid");
+					return false;
+				}
+				
+				return true;
+			}
+			else{ //not enable the vlan
+				return true;
+			}
+		}
+		
+		function set_success_callback(resp, status, xhr) {
+			console.log(resp);
+			location.reload();
+		}
+
+		function check_changed(){
+			if($('#language_setting').serialize()==$('#language_setting').data('serialize')){
+				alert(language_app.$t('block_page.str_config_nochange'));
+				console.log("Form not changed");
+				return 1;
+			}
+			else{
+				console.log("Form changed");
+				return 0;
+			}
+		}	
+		
+		/*
+		function EnableDisableSelect() {
+			//get the element
+			var _vlan_enable = document.getElementById("_vlan_enable");
+			var id_str_mpdn_id_main = document.getElementById("id_str_mpdn_id_main");
+			var id_str_mpdn_id_tv = document.getElementById("id_str_mpdn_id_tv");
+		
+			//update status for each vlan input editor
+			id_str_mpdn_id_main.disabled = (_vlan_enable.checked) ? false : true;
+			id_str_mpdn_id_tv.disabled = (_vlan_enable.checked) ? false : true;
+			
+			//update hidden data
+			var current_status = _vlan_enable.checked;
+			if (current_status == true) {
+				update_page_content('id_hidden_vlan_status', 'set', '1'); //on
+			} 
+			else {
+				update_page_content('id_hidden_vlan_status', 'set', '0'); //off
+			}
+			
+			//update the ui v or empty
+			var status = update_page_content('_vlan_enable', 'get');
+			if (status.indexOf('checked') !== -1) {
+				update_page_content('_vlan_enable', 'clear');
+			} 
+			else {
+				update_page_content('_vlan_enable', 'set');
+			}
+			
+			if (id_str_mpdn_id_main.disabled, id_str_mpdn_id_tv.disabled) {
+				id_str_mpdn_id_main.focus();
+				id_str_mpdn_id_tv.focus();
+			}
+		}
+		*/
+		
+		/*
+		function show_Manual(){
+			$('#manual_internet_vlan').show();
+			$('#manual_ethernet_2').show();
+			$('#manual_ethernet_3').show();
+			$('#manual_ethernet_4').show();
+
+			$('#manual_internet_mpdn').show();
+			$('#manual_tv').show();
+		}
+		*/
+		
+		function init_success_callback(resp, status, xhr) {
+			console.log(resp);
+			//show_Manual();
+			
+			// sync: config of the device -> hidden form data (by id)
+			update_page_content('id_hidden_vlan_status', 'set', resp.Information.hidden_vlan_status);
+			update_page_content('id_hidden_vlan_wan_vid', 'set', resp.Information.hidden_vlan_wan_vid);
+			update_page_content('id_hidden_vlan_wan_tag', 'set', resp.Information.hidden_vlan_wan_tag);
+			update_page_content('id_hidden_vlan_wan_priority', 'set', resp.Information.hidden_vlan_wan_priority);
+			update_page_content('id_hidden_vlan_lan2_vid', 'set', resp.Information.hidden_vlan_lan2_vid);
+			update_page_content('id_hidden_vlan_lan2_tag', 'set', resp.Information.hidden_vlan_lan2_tag);
+			update_page_content('id_hidden_vlan_lan2_priority', 'set', resp.Information.hidden_vlan_lan2_priority);
+			update_page_content('id_hidden_vlan_lan3_vid', 'set', resp.Information.hidden_vlan_lan3_vid);
+			update_page_content('id_hidden_vlan_lan3_tag', 'set', resp.Information.hidden_vlan_lan3_tag);
+			update_page_content('id_hidden_vlan_lan3_priority', 'set', resp.Information.hidden_vlan_lan3_priority);
+			update_page_content('id_hidden_vlan_lan4_vid', 'set', resp.Information.hidden_vlan_lan4_vid);
+			update_page_content('id_hidden_vlan_lan4_tag', 'set', resp.Information.hidden_vlan_lan4_tag);
+			update_page_content('id_hidden_vlan_lan4_priority', 'set', resp.Information.hidden_vlan_lan4_priority);
+			update_page_content('id_hidden_mpdn_wan_vid', 'set', resp.Information.hidden_mpdn_wan_vid);
+			update_page_content('id_hidden_mpdn_wantv_vid', 'set', resp.Information.hidden_mpdn_wantv_vid);
+
+			// sync: config of the device -> displayed form data (by id)
+			//$("#id_vlan_enable").val(resp.Information.hidden_vlan_status);
+			$("#id_str_vlan_id_0").val(resp.Information.hidden_vlan_wan_vid);
+			$("#id_vlan_tag").val(resp.Information.hidden_vlan_wan_tag);
+			$("#vlan_priority_0").val(resp.Information.hidden_vlan_wan_priority);
+			$("#id_str_vlan_id_e2").val(resp.Information.hidden_vlan_lan2_vid);
+			$("#id_vlan_tag_e2").val(resp.Information.hidden_vlan_lan2_tag);
+			$("#vlan_priority_e2").val(resp.Information.hidden_vlan_lan2_priority);
+			$("#id_str_vlan_id_1").val(resp.Information.hidden_vlan_lan3_vid);
+			$("#id_vlan_tag_e3").val(resp.Information.hidden_vlan_lan3_tag);
+			$("#vlan_priority_1").val(resp.Information.hidden_vlan_lan3_priority);
+			$("#id_str_vlan_id_2").val(resp.Information.hidden_vlan_lan4_vid);
+			$("#id_vlan_tag_e4").val(resp.Information.hidden_vlan_lan4_tag);
+			$("#vlan_priority_2").val(resp.Information.hidden_vlan_lan4_priority);
+			$("#id_str_mpdn_id_main").val(resp.Information.hidden_mpdn_wan_vid);
+			$("#id_str_mpdn_id_tv").val(resp.Information.hidden_mpdn_wantv_vid);
+			
+			// sync: displayed form data (by id) -> 'content' of p tag in span tag (Q!)
+			update_page_content('id_vlan_tag_enable', 'set', update_page_content('id_vlan_tag', 'get'));
+			update_page_content('vlan_priority_0_enable', 'set', update_page_content('vlan_priority_0', 'get'));
+			update_page_content('id_vlan_tag_e2_enable', 'set', update_page_content('id_vlan_tag_e2', 'get'));
+			update_page_content('vlan_priority_e2_enable', 'set', update_page_content('vlan_priority_e2', 'get'));
+			update_page_content('id_vlan_tag_e3_enable', 'set', update_page_content('id_vlan_tag_e3', 'get'));
+			update_page_content('vlan_priority_1_enable', 'set', update_page_content('vlan_priority_1', 'get'));
+			update_page_content('id_vlan_tag_e4_enable', 'set', update_page_content('id_vlan_tag_e4', 'get'));
+			update_page_content('vlan_priority_2_enable', 'set', update_page_content('vlan_priority_2', 'get'));
+			
+			//update the form status
+			/*			
+			if(parseInt(resp.Information.hidden_vlan_status) == 1){
+				$("#_vlan_enable").trigger( "click" );
+			}
+			*/
+			if(parseInt(resp.Information.hidden_vlan_status) == 0){
+				$("#radio_mode_1").trigger( "click" );
+			}
+			else if(parseInt(resp.Information.hidden_vlan_status) == 1){
+				$("#radio_mode_2").trigger( "click" );
+			}
+			else if(parseInt(resp.Information.hidden_vlan_status) == 2){
+				$("#radio_mode_3").trigger( "click" );
+			}
+			else {
+				;
+			}
+			
+			// enabled all interface
+			$("#id_str_vlan_id_0").attr("disabled", false);
+			$("#vlan_priority_0").attr("disabled", false);
+			$("#id_str_vlan_id_e2").attr("disabled", false);
+			$("#vlan_priority_e2").attr("disabled", false);
+			$("#id_str_vlan_id_1").attr("disabled", false);
+			$("#vlan_priority_1").attr("disabled", false);
+			$("#id_str_vlan_id_2").attr("disabled", false);
+			$("#vlan_priority_2").attr("disabled", false);
+			$("#id_vlan_tag").attr("disabled", false);
+			$("#id_vlan_tag_e2").attr("disabled", false);
+			$("#id_vlan_tag_e3").attr("disabled", false);
+			$("#id_vlan_tag_e4").attr("disabled", false);
+			$("#id_str_mpdn_id_main").attr("disabled", false);
+			$("#id_str_mpdn_id_tv").attr("disabled", false);
+
+			$('#language_setting').data('serialize',$('#language_setting').serialize());
+			//$('#rightContent').show(); //show the page after we update info	
+		}
+		
+		$(function() {
+			// MPDN mode only for AX1800_PL
+			var current_modelNumber = get_device_modelNumber();
+			if (current_modelNumber != "AX1800_PL")
+			{
+				$('#radio_mode_btn_3').hide();
+			}
+		
+			common_get_data("get", init_success_callback);
+			//show_Manual();
+			
+			$("input[name='radio_mode']").change(function() {				
+				var num = $(this).val() ;
+				if (num == 0)
+				{
+					update_page_content('id_hidden_vlan_status', 'set', '0');
+					
+					$('#manual_internet_vlan').hide();
+					$('#id_ethernet_title_line').hide();
+					$('#id_ethernet_title').hide();					
+					$('#manual_ethernet_2').hide();
+					$('#manual_ethernet_3').hide();
+					$('#manual_ethernet_4').hide();
+
+					$('#manual_internet_mpdn').hide();
+					$('#manual_tv').hide();
+				}
+				else if (num == 1)
+				{
+					update_page_content('id_hidden_vlan_status', 'set', '1');
+					
+					$('#manual_internet_vlan').show();
+					$('#id_ethernet_title_line').show();
+					$('#id_ethernet_title').show();
+					$('#manual_ethernet_2').show();
+					$('#manual_ethernet_3').show();
+					$('#manual_ethernet_4').show();
+
+					$('#manual_internet_mpdn').hide();
+					$('#manual_tv').hide();
+				}
+				else if (num == 2)
+				{
+					update_page_content('id_hidden_vlan_status', 'set', '2');
+					
+					$('#manual_internet_vlan').hide();
+					$('#id_ethernet_title_line').hide();
+					$('#id_ethernet_title').hide();
+					$('#manual_ethernet_2').hide();
+					$('#manual_ethernet_3').hide();
+					$('#manual_ethernet_4').hide();
+
+					$('#manual_internet_mpdn').show();
+					$('#manual_tv').show();
+				}
+				else
+				{
+					;
+				}
+				$('#rightContent').show(); //show the page after we update info	
+			});
+
+			//main submit function
+			$("#btnSave").click(function() {
+				update_hidden_data();
+				var check_result = check_requirement();
+				if(check_result == false){
+					alert(language_app.$t('dashboard_parental_control.str_parental_invalid_data'));
+					return;
+				}
+				if(check_changed() == 0){
+					$('#loader').show();
+					
+					var vlan_status = parseInt(update_page_content('id_hidden_vlan_status', 'get'));
+					var form_data;
+					if (vlan_status == 0)
+					{
+						form_data = make_jsondata_from_form('language_setting', 'set_vlan');
+					}
+					else if (vlan_status == 1)
+					{
+						form_data = make_jsondata_from_form('language_setting', 'set_vlan');
+					}					
+					else if (vlan_status == 2)
+					{
+						form_data = make_jsondata_from_form('language_setting', 'set_mpdn');
+					}
+					else
+					{
+						;
+					}					
+					console.log(form_data);
+					
+					common_set_data(form_data, set_success_callback);
+				}
+				
+			});
+
+			// check boundries of displayed form data (by id) (Q!)
+			mount_check_function_int('id_str_vlan_id_0', 3,4094,0,language_app.$t('config_conn_vlan.str_error_range'));
+			mount_check_function_int('id_str_vlan_id_e2',3,4094,0,language_app.$t('config_conn_vlan.str_error_range'));
+			mount_check_function_int('id_str_vlan_id_1', 3,4094,0,language_app.$t('config_conn_vlan.str_error_range'));
+			mount_check_function_int('id_str_vlan_id_2', 3,4094,0,language_app.$t('config_conn_vlan.str_error_range'));
+			mount_check_function_int('id_str_mpdn_id_main', 3,4094,0,language_app.$t('config_conn_vlan.str_error_range'));
+			mount_check_function_int('id_str_mpdn_id_tv',3,4094,0,language_app.$t('config_conn_vlan.str_error_range'));
+		})
+	</script>
+ <style>
+     
+ </style>
+</head>
+
+<body onload="parent.location.hash='vlan'" class="modal-open" >
+    <form id="language_setting" name="status">
+		
+		<input id="id_hidden_vlan_status" type="hidden" name="hidden_vlan_status" value="">
+		<input id="id_hidden_vlan_wan_vid" type="hidden" name="hidden_vlan_wan_vid" value="">
+		<input id="id_hidden_vlan_wan_tag" type="hidden" name="hidden_vlan_wan_tag" value="">
+		<input id="id_hidden_vlan_wan_priority" type="hidden" name="hidden_vlan_wan_priority" value="">
+		<input id="id_hidden_vlan_lan2_vid" type="hidden" name="hidden_vlan_lan2_vid" value="">
+		<input id="id_hidden_vlan_lan2_tag" type="hidden" name="hidden_vlan_lan2_tag" value="">
+		<input id="id_hidden_vlan_lan2_priority" type="hidden" name="hidden_vlan_lan2_priority" value="">
+		<input id="id_hidden_vlan_lan3_vid" type="hidden" name="hidden_vlan_lan3_vid" value="">
+		<input id="id_hidden_vlan_lan3_tag" type="hidden" name="hidden_vlan_lan3_tag" value="">
+		<input id="id_hidden_vlan_lan3_priority" type="hidden" name="hidden_vlan_lan3_priority" value="">
+		<input id="id_hidden_vlan_lan4_vid" type="hidden" name="hidden_vlan_lan4_vid" value="">
+		<input id="id_hidden_vlan_lan4_tag" type="hidden" name="hidden_vlan_lan4_tag" value="">
+		<input id="id_hidden_vlan_lan4_priority" type="hidden" name="hidden_vlan_lan4_priority" value="">
+		<input id="id_hidden_mpdn_wan_vid" type="hidden" name="hidden_mpdn_wan_vid" value="">
+		<input id="id_hidden_mpdn_wantv_vid" type="hidden" name="hidden_mpdn_wantv_vid" value="">
+		<input type="hidden" id="id_csrf_token_value" value="" name="csrf_token_value">
+		
+        <center>
+            <div id="currentPage">vlan</div>
+            <div class="container content-t">
+                <div class="row content-color">
+					<!--Top Menu-->
+					<div class="container nav-fixtop">
+						<div id="mobile-bar">
+							<a class="menu-button c_page_menuButton"></a>
+							<a class="logo"></a>
+						</div>
+						<div id="header">
+							<div class="row">
+								<div class="col-md-12 col-sm-12 col-xs-12">
+									<div style="height: 10px; margin-left: 200px;">&nbsp;</div>
+									<div class="text-right" style="height: 20px; line-height: 1.3;">
+										<div class="log_in"></div><a class="Logout" href="javascript:logout(1)"><span v-html="$t('page_top_menu.str_logout')"></span></a>
+									</div>
+									<div style="height: 10px">&nbsp;</div>
+								</div>
+								<div class="col-md-12 col-sm-12 col-xs-12" style="height:15px">
+									<p class="brand-Version"><span v-html="$t('page_top_menu.str_version')"></span>:<span id="id_common_device_fw_version"></span>
+									</p>
+									<div style="height: 10px">&nbsp;</div>
+								</div>
+								<!--#exec cmd=". /sbin/update_brandlogo_hyperlink.sh"-->
+								<div class="col-md-9 col-sm-8 col-xs-6" style="height:22px">
+									<p class="brand-Name"> AX1800 Gigabit WiFi Router<span class="brand-ModelName"></span></p>
+								</div>
+								<div class="col-md-12 col-sm-12 col-xs-12">
+									<div style="height: 15px">&nbsp;</div>
+								</div>
+							</div>
+						</div>
+						<div class="row first-Menu" style="height:40px" style="display:none">
+							<div class="c_page_top_dashboard" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4" href="dh_devinfo.html">
+								<span v-html="$t('page_top_menu.str_dashboard')"></span></a>
+							</div>
+							<div class="c_page_top_configuration" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4 first-Menu-Sel" href="set_wan.html">
+								<span v-html="$t('page_top_menu.str_settings')"></span></a>
+							</div>
+							<div class="c_page_top_config_storage" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4 " href="usb_ftp_server.html">
+								<span v-html="$t('page_top_menu.str_usb_storage')"></span></a>
+							</div>
+						</div>
+					</div>
+
+					<!--Left Menu-->
+                    <div class="col-md-left" id="leftarea">
+                        <div id="leftMenu" class="left-menu">
+                            <nav class="nav navbar-default navbar-static-side" role="navigation">
+                                <div class="sidebar-collapse">
+                                    <ul class="nav__list nav metismenu" id="side-menu">
+                                        <li class="c_page_left_config_connectivity" style="display:none">
+                                            <input id="connectivity" type="radio" name="toggle" checked/>
+                                            <label for="connectivity" class="top-menu-link ">
+                                                <span class="fa fa-angle-right left-menu-tri "></span>
+												<span v-html="$t('config_page_left_menu.str_connectivity')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_connectivity_wan" id="wan" style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_wan.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_wan')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_connectivity_config" id="configuration"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_lan.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_lan')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_connectivity_vlan" id="vlan"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected submenu-selected" href="set_vlan.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_vlan')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_connectivity_mac" id="mac"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_mac_clone.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_mac_clone')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                        <li class="c_page_left_config_wifi" style="display:none">
+                                            <input id="wifi" type="radio" name="toggle" />
+                                            <label for="wifi" class="top-menu-link">
+                                                <span class="fa fa-angle-right left-menu-tri"></span>
+                                                <span v-html="$t('config_page_left_menu.str_wifi')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_wifi_basicWireless" id="basicWireless"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected"
+                                                            href="set_basic_wifi.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_wifi_basic_settings')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_wifi_guestAccess" id="guestAccess"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_guest.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_wifi_guest_network')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_wifi_wifiBeamforming" id="wifiBeamforming"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_adv_wifi.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_wifi_beamforming')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                        <li class="c_page_left_config_security" style="display:none">
+                                            <input id="security" type="radio" name="toggle" />
+                                            <label for="security" class="top-menu-link">
+                                                <span class="fa fa-angle-right left-menu-tri"></span>
+                                                <span v-html="$t('config_page_left_menu.str_security')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_security_firewall" id="firewall"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected"
+                                                            href="set_firewall.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_firewall')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_wifi_macFilter" id="macFilter"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_wifi_filter.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_wireless_mac_filter')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_security_urlFilter" id="url_filter"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_url_filter.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_url_filtering')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_ddns" id="ddns"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_ddns.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_ddns')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_DMZ" id="DMZ"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_dmz.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_dmz')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_administration_gateway" id="gateway"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_upnp.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_UPnP')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_portForwarding" id="portForwarding"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_portfwd.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_port_forwarding')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_qos" id="qos"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_qos.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_qos')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                        <li class="c_page_left_config_administration" style="display:none">
+                                            <input id="administration" type="radio" name="toggle" />
+                                            <label for="administration" class="top-menu-link">
+                                                <span class="fa fa-angle-right left-menu-tri"></span>
+                                                <span v-html="$t('config_page_left_menu.str_device_management')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_administration_admin" id="admin"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected"
+                                                            href="set_system.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_system_settings')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_password" id="password"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_password.html">
+														<span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+														<span v-html="$t('config_page_left_menu.str_device_management_login_password')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_management" id="management"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_mgmt.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_management')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_troubleshooting_diagnostics" id="ping"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_ping_test.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_ping_test')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_troubleshooting_log" id="log" style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_log.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_log')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_administration_cwmp" id="cwmp"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected " href="set_cwmp.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span>CWMP</span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_backup" id="backup"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_backup_restore.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_backup_restore')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_reset" id="reset"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_reboot_reset.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_reboot_reset')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_firmware" id="firmware"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected " href="set_firmware.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_update')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_fota" id="fota"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_fota.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_fota')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </nav>
+                        </div>
+                    </div>
+					
+					<!--Main-->
+                    <div style="overflow:auto; height:100%">
+                        <div class="col-md-right expand-transition" id="rightContent" style="display: none;">
+                            <div class="right-content">
+								<div class="table-title" v-html="$t('config_conn_vlan.str_vlan_vlan')"></div>
+                                <hr class="table-title-underline">
+                                <table class="table table-info vlan">
+                                    <tbody>
+                                        <tr>
+                                            <td>
+												<input type="radio" class="btn-check" name="radio_mode" id="radio_mode_1" value="0" style="display:none">
+												<label class="switch_btn btn" for="radio_mode_1" id="radio_mode_btn_1" v-html="$t('block_page.str_tunnel_mode_disabled')">Disabled</label>
+												</input>
+												<input type="radio" class="btn-check" name="radio_mode" id="radio_mode_2" value="1" style="display:none">
+												<label class="switch_btn btn" for="radio_mode_2" id="radio_mode_btn_2">VLAN</label>
+												</input>
+												<input type="radio" class="btn-check" name="radio_mode" id="radio_mode_3" value="2" style="display:none">
+												<label class="switch_btn btn" for="radio_mode_3" id="radio_mode_btn_3">MPDN</label>
+												</input>
+                                            </td>
+                                        </tr>
+										
+										<!-- VLAN Wan -->
+										<tr id="manual_internet_vlan" class="upnp">
+                                            <td class="upnp_img">
+                                                    <span class="portIcon"></span>
+                                            </td>
+                                            <td class="upnp_data">
+                                                <table class="table table-bordered">
+                                                    <tbody>    
+                                                        <tr>
+                                                            <th class="col-md-4">ID</th>
+                                                            <th class="col-md-4" v-html="$t('config_conn_vlan.str_vlan_tag')">Tag</th>
+                                                            <th class="col-md-4" v-html="$t('dashboard_consec_qos.str_qos_priority')">Priority</th>
+                                                        </tr>
+                                                        <tr>    
+                                                            <th class="col-md-4">
+                                                                <input type="text" size="20" id="id_str_vlan_id_0" maxlength="64" class="verInput" disabled="disabled" >
+                                                            </th>
+                                                            <th class="col-md-4">
+                                                                <div class="selector">
+                                                                    <span class="selectSpan">
+                                                                        <p id="id_vlan_tag_enable" v-html="$t('config_conn_vlan.str_vlan_tagged')">Tagged</p>
+                                                                    </span>
+                                                                <select id="id_vlan_tag" name="vlan_tag" class="selectOption valid untouched pristine"  disabled="disabled" onchange='{document.getElementById("id_str_vlan_id_0").disabled = document.getElementById("id_vlan_tag").value==1?false:true;}'>
+                                                                    <option value="1" selected="selected" v-html="$t('config_conn_vlan.str_vlan_tagged')">Tagged</option>
+                                                                    <option value="0" v-html="$t('config_conn_vlan.str_vlan_untagged')">Untagged</option>
+                                                                </select>
+                                                                </div>
+                                                            </th>
+                                                            <th class="col-md-4">
+                                                                <div class="selector">
+                                                                    <span class="selectSpan">
+                                                                        <p id="vlan_priority_0_enable">0</p>
+                                                                    </span>
+																<select id="vlan_priority_0" name="vlan_priority_0" class="selectOption valid untouched pristine"  disabled="disabled">
+																	<option value="0" selected="selected">0</option>
+																	<option value="1">1</option>
+																	<option value="2">2</option>
+																	<option value="3">3</option>
+																	<option value="4">4</option>
+																	<option value="5">5</option>
+																	<option value="6">6</option>
+																	<option value="7">7</option>
+                                                                </select>
+                                                                </div>                                                            
+                                                                </th>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </td>
+                                        </tr>
+										
+										<!-- VLAN Ethernet Underline -->
+										<tr id="id_ethernet_title_line">
+                                            <td style="width: 100%;">
+                                                <hr class="table-title-underline">
+                                            </td>
+                                        </tr>
+										
+										<!-- VLAN Ethernet Title -->
+                                        <tr id="id_ethernet_title">
+                                            <td v-html="$t('config_conn_vlan.str_vlan_ethernet')"></td>
+                                        </tr>
+										
+										<!-- VLAN Ethernet 2 -->
+                                        <tr id="manual_ethernet_2" class="upnp">
+                                            <td class="upnp_img">
+                                                <span class="port2"></span>
+                                            </td>
+                                            <td class="upnp_data">
+                                                <table class="table table-bordered">
+                                                    <tbody>    
+                                                        <tr>
+                                                            <th class="col-md-4">ID</th>
+                                                            <th class="col-md-4" v-html="$t('config_conn_vlan.str_vlan_tag')">Tag</th>
+                                                            <th class="col-md-4" v-html="$t('dashboard_consec_qos.str_qos_priority')">Priority</th>
+                                                        </tr>
+                                                        <tr>
+                                                            <th class="col-md-4">
+                                                                <input type="text" size="20" id="id_str_vlan_id_e2" maxlength="64" class="verInput"  disabled="disabled">
+                                                            </th>
+                                                            <th class="col-md-4">
+                                                                <div class="selector">
+                                                                    <span class="selectSpan">
+                                                                        <p id="id_vlan_tag_e2_enable" v-html="$t('config_conn_vlan.str_vlan_tagged')">Tagged</p>
+                                                                    </span>
+                                                                <select id="id_vlan_tag_e2" name="vlan_tag_e2" class="selectOption valid untouched pristine"  disabled="disabled">
+                                                                    <option value="1" selected="selected" v-html="$t('config_conn_vlan.str_vlan_tagged')">Tagged</option>
+                                                                    <option value="0" v-html="$t('config_conn_vlan.str_vlan_untagged')">Untagged</option>
+                                                                </select>
+                                                                </div>
+                                                            </th>
+                                                            <th class="col-md-4">
+																<div class="selector">
+                                                                    <span class="selectSpan">
+                                                                        <p id="vlan_priority_e2_enable">0</p>
+                                                                    </span>
+                                                                <select id="vlan_priority_e2" name="vlan_priority_e2" class="selectOption valid untouched pristine"  disabled="disabled">
+																	<option value="0" selected="selected">0</option>
+																	<option value="1">1</option>
+																	<option value="2">2</option>
+																	<option value="3">3</option>
+																	<option value="4">4</option>
+																	<option value="5">5</option>
+																	<option value="6">6</option>
+																	<option value="7">7</option>
+																</select>
+                                                                </div>
+                                                            </th>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </td>
+                                        </tr>
+
+										<!-- VLAN Ethernet 3 -->
+                                        <tr id="manual_ethernet_3" class="upnp">
+                                            <td class="upnp_img">
+                                                <span class="port3"></span>
+                                            </td>
+                                            <td class="upnp_data">
+                                                <table class="table table-bordered">
+                                                    <tbody>    
+                                                        <tr>
+                                                            <th class="col-md-4">ID</th>
+                                                            <th class="col-md-4" v-html="$t('config_conn_vlan.str_vlan_tag')">Tag</th>
+                                                            <th class="col-md-4" v-html="$t('dashboard_consec_qos.str_qos_priority')">Priority</th>
+                                                        </tr>
+                                                        <tr>
+                                                            <th class="col-md-4">
+                                                                <input type="text" size="20" id="id_str_vlan_id_1" maxlength="64" class="verInput"  disabled="disabled">
+                                                            </th>
+                                                            <th class="col-md-4">
+                                                                <div class="selector">
+                                                                    <span class="selectSpan">
+                                                                        <p id="id_vlan_tag_e3_enable" v-html="$t('config_conn_vlan.str_vlan_tagged')">Tagged</p>
+                                                                    </span>
+                                                                <select id="id_vlan_tag_e3" name="vlan_tag_e3" class="selectOption valid untouched pristine"  disabled="disabled">
+                                                                    <option value="1" selected="selected" v-html="$t('config_conn_vlan.str_vlan_tagged')">Tagged</option>
+                                                                    <option value="0" v-html="$t('config_conn_vlan.str_vlan_untagged')">Untagged</option>
+                                                                </select>
+                                                                </div>
+                                                            </th>
+                                                            <th class="col-md-4">
+																<div class="selector">
+                                                                    <span class="selectSpan">
+                                                                        <p id="vlan_priority_1_enable">0</p>
+                                                                    </span>
+                                                                <select id="vlan_priority_1" name="vlan_priority_1" class="selectOption valid untouched pristine"  disabled="disabled">
+																	<option value="0" selected="selected">0</option>
+																	<option value="1">1</option>
+																	<option value="2">2</option>
+																	<option value="3">3</option>
+																	<option value="4">4</option>
+																	<option value="5">5</option>
+																	<option value="6">6</option>
+																	<option value="7">7</option>
+																</select>
+                                                                </div>
+                                                            </th>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </td>
+                                        </tr>
+
+										<!-- VLAN Ethernet 4 -->
+                                        <tr id="manual_ethernet_4" class="upnp">
+                                            <td class="upnp_img">
+                                                <span class="port4"></span>
+                                            </td>
+                                            <td class="upnp_data">
+                                                <table class="table table-bordered">
+                                                    <tbody>    
+                                                        <tr>
+                                                            <th class="col-md-4">ID</th>
+                                                            <th class="col-md-4" v-html="$t('config_conn_vlan.str_vlan_tag')">Tag</th>
+                                                            <th class="col-md-4" v-html="$t('dashboard_consec_qos.str_qos_priority')">Priority</th>
+                                                        </tr>
+                                                        <tr>
+                                                            <th class="col-md-4">
+                                                                <input type="text" size="20" id="id_str_vlan_id_2" maxlength="64" class="verInput" disabled="disabled">
+                                                            </th>
+                                                            <th class="col-md-4">
+                                                                <div class="selector">
+                                                                    <span class="selectSpan">
+                                                                        <p id="id_vlan_tag_e4_enable" v-html="$t('config_conn_vlan.str_vlan_tagged')">Tagged</p>
+                                                                    </span>
+                                                                <select id="id_vlan_tag_e4" name="vlan_tag_e4" class="selectOption valid untouched pristine" disabled="disabled">
+                                                                    <option value="1" selected="selected" v-html="$t('config_conn_vlan.str_vlan_tagged')">Tagged</option>
+                                                                    <option value="0" v-html="$t('config_conn_vlan.str_vlan_untagged')">Untagged</option>
+                                                                </select>
+                                                                </div>
+                                                            </th>
+                                                            <th class="col-md-4">
+																<div class="selector">
+                                                                    <span class="selectSpan">
+                                                                        <p id="vlan_priority_2_enable">0</p>
+                                                                    </span>
+                                                                <select id="vlan_priority_2" name="vlan_priority_2" class="selectOption valid untouched pristine"  disabled="disabled">
+																	<option value="0" selected="selected">0</option>
+																	<option value="1">1</option>
+																	<option value="2">2</option>
+																	<option value="3">3</option>
+																	<option value="4">4</option>
+																	<option value="5">5</option>
+																	<option value="6">6</option>
+																	<option value="7">7</option>
+																</select>
+                                                                </div>
+                                                            </th>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </td>
+                                        </tr>
+
+										<!-- MPDN Wan -->
+                                        <tr id="manual_internet_mpdn" class="upnp">
+                                            <td class="upnp_img">
+                                                    <span class="portIcon"></span>
+                                            </td>
+                                            <td class="upnp_data">
+                                                <table class="table table-bordered">
+                                                    <tbody>    
+                                                        <tr>
+                                                            <th class="col-md-4">ID</th>
+                                                            <th class="col-md-4" v-html="$t('config_conn_vlan.str_vlan_tag')">Tag</th>
+                                                        </tr>
+                                                        <tr>    
+                                                            <th class="col-md-4">
+                                                                <input type="text" size="20" id="id_str_mpdn_id_main" maxlength="64" class="verInput" disabled="disabled" >
+                                                            </th>
+															<th class="col-md-4">Tagged</th>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </td>
+                                        </tr>
+										
+										<!-- MPDN TV -->
+										<tr id="manual_tv" class="upnp">
+                                            <td class="upnp_img">
+                                                    <span class="portTVIcon"></span>
+                                            </td>
+                                            <td class="upnp_data">
+                                                <table class="table table-bordered">
+                                                    <tbody>    
+                                                        <tr>
+                                                            <th class="col-md-4">ID</th>
+                                                            <th class="col-md-4" v-html="$t('config_conn_vlan.str_vlan_tag')">Tag</th>
+                                                        </tr>
+                                                        <tr>    
+                                                            <th class="col-md-4">
+                                                                <input type="text" size="20" id="id_str_mpdn_id_tv" maxlength="64" class="verInput" disabled="disabled" >
+                                                            </th>
+															<th class="col-md-4">Tagged</th>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <div class="form-actions">
+                                    <button class="btn btn-primary " id="btnSave" type="button" name="" v-html="$t('common_btn_list.btn_str_save')"></button>
+                                    <button class="btncancel " id="btnCancel" type="button" name="" onclick="document.location.reload(true)" v-html="$t('common_btn_list.btn_str_cancel')"></button>
+                                </div>
+                                <br><br><br><!--<br><br><br><br>-->
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+				<!-- Loading Modal -->
+                <div id="loader" style="display: none;">
+                    <div class="modal" role="diglog" _v-f353fd1c="">
+                        <div class="modal-dialog modal-sm">
+                            <div class="modal-content">
+                                <div class="loadingImg" _v-f353fd1c="">
+                                    <div class="row">
+                                        <div class="col-md-12">
+                                            <div class="v-spinner">
+                                                <div class="v-clip" style="height: 35px; width: 35px; border-width: 2px; border-style: solid; border-color: rgb(0, 104, 217) rgb(0, 104, 217) transparent; border-radius: 100%; background: transparent !important;">&nbsp;</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-12">
+                                            <p>
+                                               <span v-html="$t('common_str_list.str_wait')"></span>...
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+               
+            </div>
+        </center>
+    </form>
+</body>
+
+</html>

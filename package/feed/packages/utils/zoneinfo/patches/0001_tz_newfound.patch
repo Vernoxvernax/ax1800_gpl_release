@@ -1,0 +1,21 @@
+diff -Naur orig/northamerica new/northamerica
+--- orig/northamerica	2020-03-06 09:06:58.000000000 +0800
++++ new/northamerica	2020-05-28 14:04:37.435235830 +0800
+@@ -3590,7 +3590,11 @@
+ 			-5:00	-	EST	1979
+ 			-5:00	US	E%sT	2015 Nov Sun>=1 2:00
+ 			-4:00	-	AST	2018 Mar 11 3:00
+-			-5:00	US	E%sT
++			-3:30	-	NST
++
++# wnc : for Newfoundland without daylight zone, we tmp to use 
++# "America/Grand_Turk" to temporarily replace.
++# and modify   "-5:00   US      E%sT" to  "-3:30   -       AST"
+ 
+ # British Virgin Is
+ # Virgin Is
+@@ -3600,3 +3604,4 @@
+ # Local Variables:
+ # coding: utf-8
+ # End:
++

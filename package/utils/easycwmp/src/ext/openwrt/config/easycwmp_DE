@@ -1,0 +1,36 @@
+# easycwmp uci configuration
+
+config local 'local'
+	option enable '1'
+	option interface 'eth1'
+	option port '7547'
+	option ubus_socket '/var/run/ubus.sock'
+	option date_format '%FT%T%z'
+	option username 'd25jX2NwZQo='
+	option password 'a2V0NkVkcmEyMGNvdwo='
+	option provisioning_code ''
+#basic authentication = 'Basic', Digest authentication = 'Digest', Default value = 'Digest'
+	option authentication 'Digest'
+#Logging levels: Critic=0, Warning=1, Notice=2, Info=3, Debug=4
+	option logging_level '3'
+	option ConnReqAllowedJabberIDs ''
+	option ConnReqJabberID ''
+	option ConnReqXMPPConnection '1'
+    option SupportedConnReqMethods 'XMPP'
+
+config acs 'acs'
+	option url 'https://fota1.wnc.com.tw:17547'
+	option username 'd25jX2Fjcwo='
+	option password 'cDNYeXo5dVE4OG93bAo='
+	option parameter_key ''
+	option periodic_enable '1'
+	option periodic_interval '3600'
+	option periodic_time '0001-01-01T00:00:00Z'
+
+config device 'device'
+	option manufacturer 'WNC'
+	option oui '000B6B'
+	option product_class 'RAWTD1'
+	option serial_number 'FFFFFF123456'
+	option hardware_version example_hw_version
+	option software_version example_sw_version

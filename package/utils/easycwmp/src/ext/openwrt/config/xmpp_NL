@@ -1,0 +1,55 @@
+config local 'local'
+	option ConnectionNumberOfEntries '1'
+
+
+## connection 0
+config Connection 
+        option Enable '0'
+        option Alias ''
+        option Username 'VTFITkwyNjAwMDJBQzAxCg=='
+        option Password 'VndPaEN5VGdIOWhmCg=='
+        option Domain 'cpecs-xmpp'
+        option Resource 'cpe'
+	option JabberID ''
+	option Status 'Unknown'
+	option LastChangeDate '2022-03-02T11:36:07Z'
+        option ServerConnectAlgorithm 'ServerTable'
+        option KeepAliveInterval '120'
+	option ServerConnectAttempts '3'
+	option ServerRetryInitialInterval '60'
+	option ServerRetryIntervalMultiplier '2000'
+	option ServerRetryMaxInterval '30720'
+	option UseTLS '0'
+	option TLSEstablished '0'
+	option ServerNumberOfEntries '3'
+
+config Stats
+        option ReceivedMessages '0'
+	option TransmittedMessages '0'
+	option ReceivedErrorMessages '0'
+	option TransmittedErrorMessages '0'
+
+## server for connection 0
+config server 
+	option Enable '1'
+	option Alias 'SERVER_1'
+	option ServerAddress 'cpecsprepr.t-mobile.pl'
+	option Port '5222'
+	option Weight '0'
+	option Priority '1'
+	
+config server 
+	option Enable '1'
+        option Alias 'SERVER_2'
+        option ServerAddress '10.159.17.16'
+        option Port '5222'
+        option Weight '0'
+        option Priority '2'
+
+config server 
+        option Enable '1'
+        option Alias 'SERVER_3'
+        option ServerAddress '10.159.17.162'
+        option Port '5222'
+        option Weight '0'
+        option Priority '3'

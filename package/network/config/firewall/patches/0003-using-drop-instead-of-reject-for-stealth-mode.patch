@@ -1,0 +1,23 @@
+diff -Naur orig/defaults.c new/defaults.c
+--- orig/defaults.c	2020-06-01 17:33:29.782259517 +0800
++++ new/defaults.c	2020-07-10 16:30:12.345543762 +0800
+@@ -239,6 +239,7 @@
+ 			fw3_ipt_rule_append(r, "INPUT");
+ 		}
+ 
++#if 0
+ 		r = fw3_ipt_rule_create(handle, &tcp, NULL, NULL, NULL, NULL);
+ 		fw3_ipt_rule_target(r, "REJECT");
+ 		fw3_ipt_rule_addarg(r, false, "--reject-with", "tcp-reset");
+@@ -248,6 +249,11 @@
+ 		fw3_ipt_rule_target(r, "REJECT");
+ 		fw3_ipt_rule_addarg(r, false, "--reject-with", "port-unreach");
+ 		fw3_ipt_rule_append(r, "reject");
++#endif
++		// Port stealth mode need to drop packet
++		 r = fw3_ipt_rule_new(handle);
++        fw3_ipt_rule_target(r, "DROP");
++        fw3_ipt_rule_append(r, "reject");
+ 
+ 		break;
+ 

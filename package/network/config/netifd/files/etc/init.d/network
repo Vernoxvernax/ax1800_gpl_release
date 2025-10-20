@@ -1,0 +1,188 @@
+#!/bin/sh /etc/rc.common
+
+START=20
+STOP=90
+
+USE_PROCD=1
+
+init_switch() {
+	setup_switch() { return 0; }
+
+	include /lib/network
+	setup_switch
+}
+
+start_service() {
+	init_switch
+
+	procd_open_instance
+	procd_set_param command /sbin/netifd
+	procd_set_param respawn
+	procd_set_param watch network.interface
+	[ -e /proc/sys/kernel/core_pattern ] && {
+		procd_set_param limits core="unlimited"
+	}
+	procd_close_instance
+}
+
+reload_service() {
+	init_switch
+	ubus call network reload
+	#/sbin/wifi reload_legacy
+}
+
+stop_service() {
+	#/sbin/wifi down
+	#/sbin/mtkwifi.sh stop
+	ubus call wireless.ext event '{"name":"stop"}'
+	ifdown -a
+	sleep 1
+}
+
+service_running() {
+	ubus -t 120 wait_for network.interface
+	#/sbin/wifi reload_legacy
+	#/sbin/mtkwifi.sh restart
+	uci -q set wireless.wps.triggered=0
+	uci commit
+	ubus call wireless.ext event '{"name":"restart"}'
+
+	mac2g=`ifconfig ra0 | grep ra0 | cut -d " " -f 12`
+	mac5g=`ifconfig rax0 | grep rax0 | cut -d " " -f 11`
+	if [ "$mac2g" != "" ]; then
+             uci set wireless.2g.mac=$mac2g
+	fi
+        if [ "$mac5g" != "" ]; then                    
+             uci set wireless.5g.mac=$mac5g           
+        fi 
+	/sbin/defaultconfig
+        uci commit
+
+	# If bridge mode with static ip, need to write gateway to /etc/resolv.conf
+	lan_type=`uci get network.lan.type | grep bridge`
+	lan_proto=`uci get network.lan.proto | grep static`
+	if [ "$lan_type" == "bridge" ] && [ "$lan_proto" == "static" ]; then
+		gateway=`uci get network.lan.gateway`
+		echo "nameserver $gateway" >> /etc/resolv.conf
+	fi
+
+	ipv6=$(uci -q get network.wan6.proto)
+	if [ "$ipv6" == "none" ]; then
+		echo 1 > /proc/sys/net/ipv6/conf/all/disable_ipv6
+	else
+		echo 0 > /proc/sys/net/ipv6/conf/all/disable_ipv6
+		odcp6c_id=`pidof odhcp6c`
+		if [ -n $odcp6c_id ]; then
+			kill -9 $odcp6c_id
+		fi
+		select_mode=$(uci -q get network.wan6.select_mode)
+		if [ "$select_mode" == "Automatic Configuration" -a  "$ipv6" == "6rd" ]; then
+			wan_ifname=$(uci -q get network_database.current_wan.ifname)
+			(odhcp6c -s /lib/netifd/dhcpv6.script -P0 -t120 $wan_ifname)&
+		fi
+	fi
+}
+
+validate_atm_bridge_section()
+{
+	uci_validate_section network "atm-bridge" "${1}" \
+		'unit:uinteger:0' \
+		'vci:range(32, 65535):35' \
+		'vpi:range(0, 255):8' \
+		'atmdev:uinteger:0' \
+		'encaps:or("llc", "vc"):llc' \
+		'payload:or("bridged", "routed"):bridged'
+}
+
+validate_route_section()
+{
+	uci_validate_section network route "${1}" \
+		'interface:string' \
+		'target:cidr4' \
+		'netmask:netmask4' \
+		'gateway:ip4addr' \
+		'metric:uinteger' \
+		'mtu:uinteger' \
+		'table:or(range(0,65535),string)'
+}
+
+validate_route6_section()
+{
+	uci_validate_section network route6 "${1}" \
+		'interface:string' \
+		'target:cidr6' \
+		'gateway:ip6addr' \
+		'metric:uinteger' \
+		'mtu:uinteger' \
+		'table:or(range(0,65535),string)'
+}
+
+validate_rule_section()
+{
+	uci_validate_section network rule "${1}" \
+		'in:string' \
+		'out:string' \
+		'src:cidr4' \
+		'dest:cidr4' \
+		'tos:range(0,31)' \
+		'mark:string' \
+		'invert:bool' \
+		'lookup:or(range(0,65535),string)' \
+		'goto:range(0,65535)' \
+		'action:or("prohibit", "unreachable", "blackhole", "throw")'
+}
+
+validate_rule6_section()
+{
+	uci_validate_section network rule6 "${1}" \
+		'in:string' \
+		'out:string' \
+		'src:cidr6' \
+		'dest:cidr6' \
+		'tos:range(0,31)' \
+		'mark:string' \
+		'invert:bool' \
+		'lookup:or(range(0,65535),string)' \
+		'goto:range(0,65535)' \
+		'action:or("prohibit", "unreachable", "blackhole", "throw")'
+}
+
+validate_switch_section()
+{
+	uci_validate_section network switch "${1}" \
+		'name:string' \
+		'enable:bool' \
+		'enable_vlan:bool' \
+		'reset:bool'
+}
+
+validate_switch_vlan()
+{
+	uci_validate_section network switch_vlan "${1}" \
+		'device:string' \
+		'vlan:uinteger' \
+		'ports:list(ports)'
+}
+
+service_triggers()
+{
+	procd_add_reload_trigger network wireless
+
+	procd_open_validate
+	validate_atm_bridge_section
+	validate_route_section
+	validate_route6_section
+	validate_rule_section
+	validate_rule6_section
+	validate_switch_section
+	validate_switch_vlan
+	procd_close_validate
+}
+
+shutdown() {
+#	/sbin/wifi down
+#	/sbin/mtkwifi.sh stop
+	ubus call wireless.ext event '{"name":"stop"}'
+	ifdown -a
+	sleep 1
+}

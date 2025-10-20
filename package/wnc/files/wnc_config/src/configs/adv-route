@@ -1,0 +1,6 @@
+
+config total 'summary'
+	option nat_status '1'
+	option rip_status '0'
+	option entry_count '0'
+

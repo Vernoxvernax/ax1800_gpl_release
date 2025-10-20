@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <title>Device Status</title>
+    <meta http-equiv="expires" content="0">
+    <meta http-equiv="cache-control" content="no-cache">
+    <meta http-equiv="pragma" content="no-cache">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<!--css-->
+    <link rel="stylesheet" href="./css/bootstrap.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/style.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/app.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/pages.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+	<!--jquery-->
+	<script src="js/jquery-3.6.0.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<!--source code-->
+    <script type="text/javascript" src="./assets/respond.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <script type="text/javascript" src="./assets/common.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    
+    <script language="javascript" type="text/javascript" src="./assets/custom.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<!--fix IE browser issue-->
+	<script src="js/polyfill.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <!--add language library part for html -->
+    <script src="js/vue.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <script src="js/vue-i18n.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <!--change the language for the layout-->
+	<script src="js/const_languages.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script src="js/gui_common_api.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script src="js/dynamic_change_languages.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<!--timezone-->
+	<script src="js/luxon.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->""></script>
+	<script src="js/moment.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->""></script>
+	<script src="js/moment-with-locales.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->""></script>
+	<script src="js/moment-timezone-with-data.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->""></script>
+	
+	<script>
+		var global_count = 0,global_check_internet_count=0;
+		var database;
+		var global_each_data = [];
+		var update_cloud_fw,register_email_status,wan_status,global_mtp_show,global_pppoe_status,lan_ip,global_mtp_number;
+		var id_table = [
+			"id_firmware","id_date","id_mac","id_host_name",
+			"id_ipv4_type","id_ipv4_ip","id_ipv4_mask","id_ipv4_gateway",
+			"id_ipv4_dns1","id_ipv4_dns2","id_ipv4_dns3","id_ipv4_mtu","id_ipv4_times",
+			"id_ipv6_type","id_ipv6_tunnel_status","id_ipv6_ip","id_ipv6_gateway","id_ipv6_dns1",
+			"id_ipv6_dns2","id_ipv6_dns3","id_ipv6_times"
+		];
+		var id_table_vpn_protocol = [
+			"pptp","l2tp","pppoe"
+		];
+		
+
+		function get_init_success_callback(resp, status, xhr) {
+			common_get_data("get",get_success_callback);
+		}
+		
+		function get_success_callback(resp, status, xhr) {	
+			console.log(resp);
+			database = resp;
+			//show the tr entry on html
+			for(i=0; i<id_table_vpn_protocol.length; i++){
+				if(resp.Information.id_ipv4_type == id_table_vpn_protocol[i]){
+					$("#id_ipv4_pp").show();
+					break;
+				}	
+			}
+			// remove DHCP Lease Time
+			/*
+			if(resp.Information.id_ipv4_type == "dhcp"){
+				$("#id_dhcp_release_time").show();
+			}	
+			*/
+			
+			var json_data_reply_array = [resp.Information];
+			
+			for(i=0;i<json_data_reply_array.length; i++){
+				Object.keys(json_data_reply_array[i]).forEach(function(k){
+					//console.log(k + ' - ' + json_data_reply_array[i][k]);
+					global_each_data.push(json_data_reply_array[i][k]);
+				});
+			}
+
+			for(i=0; i<global_each_data.length; i++){
+				//console.log(id_table[i])
+				if ( id_table[i] == "id_ipv6_type" )
+				{
+					update_page_content(id_table[i],"clear");
+					if ( global_each_data[i] == "IPv6-Automatic" )
+						update_page_content(id_table[i],"set",language_app.$t('dashboard.str_internet_connection_ipv6_type_automatic'));
+					else						
+						update_page_content(id_table[i],"set",global_each_data[i]);
+				}
+				else
+				{
+					update_page_content(id_table[i],"clear");
+					update_page_content(id_table[i],"set",global_each_data[i]);
+				}
+			}
+			
+			//update the contenet for connection type with multiple language
+			if(resp.Information.id_ipv4_type=='dhcp')
+				update_page_content("id_ipv4_type","set",language_app.$t('config_conn_wan.str_wan_dhcp'));
+			else if(resp.Information.id_ipv4_type=='static')
+				update_page_content("id_ipv4_type","set",language_app.$t('config_conn_wan.str_wan_static'));
+			else if(resp.Information.id_ipv4_type=='pppoe')
+				update_page_content("id_ipv4_type","set",language_app.$t('config_conn_wan.str_wan_pppoe'));
+			else if(resp.Information.id_ipv4_type=='pptp')
+				update_page_content("id_ipv4_type","set",language_app.$t('config_conn_wan.str_wan_pptp'));
+			else if(resp.Information.id_ipv4_type=='l2tp')
+				update_page_content("id_ipv4_type","set",language_app.$t('config_conn_wan.str_wan_l2tp'));
+			else if(resp.Information.id_ipv4_type=='auto')
+				update_page_content("id_ipv4_type","set",language_app.$t('config_conn_wan.str_wan_bridge'));
+			else
+				update_page_content("id_ipv4_type","set",language_app.$t('config_conn_wan.str_wan_wireless_bridge'));
+			
+			if(resp.Information.id_ipv6_type=='6rd Tunnel'){
+				$("#ipv6_ip").hide();
+				$("#ipv6_gateway").hide();
+				$("#ipv6_dns1").hide();
+				$("#ipv6_dns2").hide();
+				$("#ipv6_dns3").hide();
+				$("#ipv6_times").hide();
+				$("#ipv6_dhcp_btn").hide();
+				$("#id_ipv6_6rd").show();
+				$("#id_ipv6_6rd_conn_btn").show();
+			}
+			
+			var tunnel_status = resp.Information.id_ipv6_status;
+			console.log("tunnel_status: "+tunnel_status);
+			if (tunnel_status.indexOf('Disconnect') !== -1)
+				update_page_content('id_tunnel_connect_status',"set",'0');//need to send the connect event;
+			else
+				update_page_content('id_tunnel_connect_status',"set",'1');//need to send the disconnect event;
+			
+			$('#loader').hide();
+		}
+		
+		function btn_success_callback(resp, status, xhr) {	
+			location.reload();
+		}
+		
+		$(function() {
+			common_get_data("get_device_default",get_init_success_callback);
+			$("#btnRefresh").click(function(){
+				$('#loader').show();
+				common_get_data("get",btn_success_callback);
+			});				
+		});
+	</script>
+</head>
+
+<body class="modal-open" onload="parent.location.hash='deviceInfo'">
+    <form id="language_setting" name="status">
+		<input type="hidden" name="wan_proto" value="dhcp">
+		<span id="id_connect_string" v-html="$t('common_btn_list.btn_str_connection_connect')"></span>
+		<span id="id_disconnect_string" v-html="$t('common_btn_list.btn_str_disconnect')"></span>
+		<input type="hidden" id="id_connect_status" value="">
+		<input type="hidden" id="id_tunnel_connect_status" value="">
+
+		<input type="hidden" id="id_csrf_token_value" value="" name="csrf_token_value">
+		
+        <center>
+            <div id="currentPage">deviceInfo</div>
+            <div class="container content-t">
+                <div class="row content-color">
+					<!--Top Menu-->
+					<div class="container nav-fixtop">
+						<div id="mobile-bar">
+							<a class="menu-button c_page_menuButton"></a>
+							<a class="logo"></a>
+						</div>
+						<div id="header">
+							<div class="row">
+								<div class="col-md-12 col-sm-12 col-xs-12">
+									<div style="height: 10px; margin-left: 200px;">&nbsp;</div>
+									<div class="text-right" style="height: 20px; line-height: 1.3;">
+										<div class="log_in"></div><a class="Logout" href="javascript:logout(1)"><span v-html="$t('page_top_menu.str_logout')"></span></a>
+									</div>
+									<div style="height: 10px">&nbsp;</div>
+								</div>
+								<div class="col-md-12 col-sm-12 col-xs-12" style="height:15px">
+									<p class="brand-Version"><span v-html="$t('page_top_menu.str_version')"></span>:<span id="id_common_device_fw_version"></span>
+									</p>
+									<div style="height: 10px">&nbsp;</div>
+								</div>
+								<!--#exec cmd=". /sbin/update_brandlogo_hyperlink.sh"-->
+								<div class="col-md-9 col-sm-8 col-xs-6" style="height:22px">
+									<p class="brand-Name"> AX1800 Gigabit WiFi Router<span class="brand-ModelName"></span></p>
+								</div>
+								<div class="col-md-12 col-sm-12 col-xs-12">
+									<div style="height: 15px">&nbsp;</div>
+								</div>
+							</div>
+						</div>
+						<div class="row first-Menu" style="height:40px" style="display:none">
+							<div class="c_page_top_dashboard" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4 first-Menu-Sel" href="dh_devinfo.html">
+								<span v-html="$t('page_top_menu.str_dashboard')"></span></a>
+							</div>
+							<div class="c_page_top_configuration" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4" href="set_wan.html">
+								<span v-html="$t('page_top_menu.str_settings')"></span></a>
+							</div>
+							<div class="c_page_top_config_storage" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4 " href="usb_ftp_server.html">
+								<span v-html="$t('page_top_menu.str_usb_storage')"></span></a>
+							</div>
+						</div>
+					</div>
+
+					
+					<!-- Left Menu -->
+                    <div class="col-md-left" id="leftarea">
+                        <div id="leftMenu" class="left-menu">
+                            <nav class="nav navbar-default navbar-static-side" role="navigation">
+                                <div class="sidebar-collapse">
+                                    <ul class="nav__list nav metismenu" id="side-menu">
+                                        <li>
+                                            <input id="dashboard" type="radio" name="toggle" checked/>
+                                            <label for="dashboard" class="top-menu-link ">
+                                                <span class="fa fa-angle-right left-menu-tri "></span>
+                                                <span v-html="$t('page_top_menu.str_dashboard')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td" id="systemRouter">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected submenu-selected" href="dh_devinfo.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('dashboard_page_left_menu.str_dh_devinfo')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td" id="wirelessnetwork">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="dh_wireless.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('dashboard_page_left_menu.str_dh_wireless')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td" id="devices">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="dh_devices.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('dashboard_page_left_menu.str_dh_devices')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+										<li>
+                                            <input id="lan_network" type="radio" name="toggle" />
+                                            <label for="lan_network" class="top-menu-link ">
+                                                <span class="fa fa-angle-right left-menu-tri "></span>
+                                                <span v-html="$t('dashboard_page_left_menu.str_dh_lan_network')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td" id="localnetwork">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="dh_lan.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('dashboard_page_left_menu.str_dh_lan')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td" id="systemPorts">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="dh_link.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('dashboard_page_left_menu.str_dh_link')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </nav>
+                        </div>
+                    </div>
+                    
+					<!--Main-->
+                    <div style="overflow:auto; height:100%">
+                        <div class="col-md-right expand-transition" id="rightContent">                    
+                            <div class="right-content">
+                                <div class="table-title" v-html="$t('dashboard_page_left_menu.str_dh_devinfo')"></div>
+                                <hr class="table-title-underline">
+                                <table class="table table-info">
+                                    <tbody>
+                                        <tr>
+                                            <td v-html="$t('dashboard.str_router_information_firmware_version')"></td>
+                                            <td id="id_firmware">&nbsp;</td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard.str_router_information_internet_mac_address')"></td>
+                                            <td id="id_mac">&nbsp;</td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard.str_router_information_current_time')"></td>
+                                            <td id="id_date"></td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard.str_router_information_host_name')"></td>
+                                            <td id="id_host_name">&nbsp;
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <div class="table-title" v-html="$t('dashboard.str_internet_connection')"></div>
+                                <hr class="table-title-underline">
+								<!-- dhcp ipv4-->
+                                <table id="id_dhcp_table_ipv4" class="table table-info">
+                                    <tbody>
+                                        <tr>
+                                            <td><strong v-html="$t('dashboard.str_internet_connection_ipv4')"></strong></td>
+                                            <td>&nbsp;</td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard.str_internet_connection_ipv4_connection_type')"></td>
+                                            <td id="id_ipv4_type"></td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard.str_internet_connection_ipv4_connection_ip')"></td>
+                                            <td id="id_ipv4_ip">&nbsp;</td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard.str_internet_connection_ipv4_connection_submask')"></td>
+                                            <td id="id_ipv4_mask">&nbsp;</td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard.str_internet_connection_ipv4_connection_gateway')"></td>
+                                            <td id="id_ipv4_gateway">&nbsp;</td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard.str_internet_connection_ipv4_connection_dns1')"></td>
+                                            <td id="id_ipv4_dns1"></td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard.str_internet_connection_ipv4_connection_dns2')"></td>
+                                            <td id="id_ipv4_dns2"></td>
+                                        </tr>
+                                        <tr style="display:none">
+                                            <td v-html="$t('dashboard.str_internet_connection_ipv4_connection_dns3')"></td>
+                                            <td id="id_ipv4_dns3"></td>
+                                        </tr>
+                                        <tr style="display:none">
+                                            <td v-html="$t('dashboard.str_internet_connection_ipv4_connection_mtu')"></td>
+                                            <td id="id_ipv4_mtu"></td>
+                                        </tr>
+                                        <tr id="id_dhcp_release_time" style="display: none;">
+                                            <td v-html="$t('dashboard.str_internet_connection_ipv4_connection_dhcpleasetime')"></td>
+                                            <td id="id_ipv4_times"></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+								
+								<!-- following is ipv6 part-->
+								<table id="id_dhcp_table_ipv6" class="table table-info">
+                                    <tbody>
+                                        <tr>
+                                            <td><strong v-html="$t('dashboard.str_internet_connection_ipv6')"></strong></td>
+                                            <td>&nbsp;</td>
+                                        </tr>
+										<tr>
+                                            <td v-html="$t('dashboard.str_internet_connection_ipv6_connection_type')"></td>
+                                            <td id="id_ipv6_type"></td>
+                                        </tr>
+										
+										<tr id="id_ipv6_6rd" style="display: none;">
+                                            <td v-html="$t('dashboard.str_internet_connection_ipv6_tunnel_status')"></td>
+                                            <td id="id_ipv6_tunnel_status"></td>
+                                        </tr>
+										
+                                        <tr id="ipv6_ip">
+                                            <td v-html="$t('dashboard.str_internet_connection_ipv6_connection_ip')"></td>
+                                            <td id="id_ipv6_ip"></td>
+                                        </tr>
+                                        <tr id="ipv6_gateway">
+                                            <td v-html="$t('dashboard.str_internet_connection_ipv6_connection_gateway')"></td>
+                                            <td id="id_ipv6_gateway"></td>
+                                        </tr>
+                                        <tr id="ipv6_dns1">
+                                            <td v-html="$t('dashboard.str_internet_connection_ipv6_connection_dns1')"></td>
+                                            <td id="id_ipv6_dns1"></td>
+                                        </tr>
+                                        <tr id="ipv6_dns2">
+                                            <td v-html="$t('dashboard.str_internet_connection_ipv6_connection_dns2')"></td>
+                                            <td id="id_ipv6_dns2"></td>
+                                        </tr>
+                                        <tr id="ipv6_dns3" style="display:none">
+                                            <td v-html="$t('dashboard.str_internet_connection_ipv6_connection_dns3')"></td>
+                                            <td id="id_ipv6_dns3"></td>
+                                        </tr>
+										<tr id="ipv6_times" style="display:none">
+                                            <td v-html="$t('dashboard.str_internet_connection_ipv6_connection_dhcpleasetime')"></td>
+                                            <td id="id_ipv6_times"></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <br><br><br><!--<br><br><br><br>-->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </center>
+    </form>
+</body>
+
+</html>

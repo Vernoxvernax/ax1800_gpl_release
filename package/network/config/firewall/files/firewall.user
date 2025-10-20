@@ -1,0 +1,227 @@
+# This file is interpreted as shell script.
+# Put your custom iptables rules here, they will
+# be executed with each firewall (re-)start.
+
+# Internal uci firewall chains are flushed and recreated on reload, so
+# put custom rules into the root chains e.g. INPUT or FORWARD or into the
+# special user chains, e.g. input_wan_rule or postrouting_lan_rule.
+
+WAN_IF=`uci -q get network_database.current_wan.ifname`
+guest_on=`uci -q get wireless.guest.enable`
+guest_ipaddr=`uci -q get network.guest.ipaddr`
+guest_netmask=`uci -q get network.guest.netmask`
+guest_HTTP_port=50001
+guest_HTTPS_port=50002
+guest_prerouting_ctrl="prerouting_guest_ctrl"
+guest_forwarding_ctrl="forwarding_guest_ctrl"
+guest_cli_mac_file="/tmp/guest_client_mac"
+wan_mode=`uci -q get network_database.current_protocol.protocol`
+br_ipaddr=$(ifconfig br-lan | grep "inet addr" | cut -d':' -f 2 | awk -F " " '{ print $1 }')
+br_netmask=`uci -q get network.lan.netmask`
+
+#$1 : table name
+#$2 : chain name
+check_chain_exists()
+{
+    ret=$(iptables -t $1 -L $2 -vn | grep $2) >/dev/null 2>&1
+    echo "$ret"
+}
+
+#$1 : table name
+#$2 : chain name
+#$3 : token
+del_unused_rule()
+{
+    all_rule_idx=$(iptables -t $1 -L $2 --line-numbers|grep "$3" | awk '{print $1}')
+    for i in $all_rule_idx
+    do
+        iptables -t $1 -D $2 $i
+    done
+}
+
+add_miniupnpd_chain(){
+    iptables -t nat -F MINIUPNPD 1>/dev/null 2>&1
+    iptables -t nat -D PREROUTING -i $WAN_IF -j MINIUPNPD 1>/dev/null 2>&1
+    iptables -t nat -X MINIUPNPD 1>/dev/null 2>&1
+    iptables -t filter -F MINIUPNPD 1>/dev/null 2>&1
+    iptables -t filter -D FORWARD -i  $WAN_IF  ! -o  $WAN_IF  -j MINIUPNPD 1>/dev/null 2>&1
+    iptables -t filter -X MINIUPNPD 1>/dev/null 2>&1
+
+    iptables -t nat -N MINIUPNPD
+    iptables -t nat -I PREROUTING 1 -i $WAN_IF -j MINIUPNPD
+    iptables -t filter -N MINIUPNPD
+    iptables -t filter -I FORWARD 1 -i $WAN_IF ! -o $WAN_IF -j MINIUPNPD
+}
+
+#$1 : table name
+#$2 : chain name
+guest_access_ctrl_rules()
+{
+    iptables -t $1 -F $2 1>/dev/null 2>&1
+
+    if [ ! -f $guest_cli_mac_file ]; then
+        return
+    fi
+
+    while read line; do
+        if [ ! -z "$line" ]; then
+            echo "add client mac($line) to chain $2" >/dev/console
+            iptables -t $1 -I $2 1 -m mac --mac-source "$line" -j RETURN
+        fi
+    done < $guest_cli_mac_file
+}
+
+add_guest_ntw_chain()
+{
+    if [ "$guest_on" != "on" ]; then
+        return;
+    fi
+
+    #guest pre-routing chains
+    iptables -t nat -F prerouting_guest_rule
+    pre_ctl=$(check_chain_exists nat $guest_prerouting_ctrl)
+    if [ -z "$pre_ctl" ]; then
+        iptables -t nat -N $guest_prerouting_ctrl
+    fi
+    iptables -t nat -I prerouting_guest_rule 1 -j $guest_prerouting_ctrl
+    guest_access_ctrl_rules nat $guest_prerouting_ctrl
+    iptables -t nat -A $guest_prerouting_ctrl -p tcp -m tcp --dport 80 -j DNAT --to-destination  $guest_ipaddr:$guest_HTTP_port
+    iptables -t nat -A $guest_prerouting_ctrl -p tcp -m tcp --dport 443 -j DNAT --to-destination $guest_ipaddr:$guest_HTTPS_port
+
+    #guest input chains
+    in_zone=$(check_chain_exists filter zone_guest_input)
+    in_rule=$(check_chain_exists filter input_guest_rule)
+    if [ "$in_zone" = "" -o "$in_rule" = "" ]; then
+        return;
+    fi
+    #guest -> input
+    del_unused_rule filter zone_guest_input DNAT
+    iptables -t filter -F input_guest_rule
+    iptables -t filter -A input_guest_rule -p tcp -d $guest_ipaddr/32 -m tcp --dport $guest_HTTP_port  -j ACCEPT
+    iptables -t filter -A input_guest_rule -p tcp -d $guest_ipaddr/32 -m tcp --dport $guest_HTTPS_port -j ACCEPT
+    iptables -t filter -A input_guest_rule -d $guest_ipaddr -p icmp -j ACCEPT
+    iptables -t filter -A input_guest_rule -p udp -m udp --sport 68 --dport 67 -j ACCEPT
+    iptables -t filter -A input_guest_rule ! -d $guest_ipaddr -j DROP
+    iptables -t filter -A input_guest_rule ! -s $guest_ipaddr/$guest_netmask -j DROP
+    iptables -t filter -A input_guest_rule -p udp -m udp --dport 53 -j ACCEPT
+    iptables -t filter -A input_guest_rule -p tcp -m tcp --dport 53 -j ACCEPT
+
+    #guest forwarding chains
+    fwd_zone=$(check_chain_exists filter zone_guest_forward)
+    fwd_rule=$(check_chain_exists filter forwarding_guest_rule)
+    fwd_dest=$(check_chain_exists filter zone_guest_dest_ACCEPT)
+    if [ "$fwd_zone" = "" -o "$fwd_rule" = "" -o "$fwd_dest" = "" ]; then
+        return;
+    fi
+    #guest -> wan
+    del_unused_rule filter zone_guest_forward DNAT
+    iptables -t filter -F forwarding_guest_rule
+    #guest fwd control rules
+    fwd_ctl=$(check_chain_exists filter $guest_forwarding_ctrl)
+    if [ -z "$fwd_ctl" ]; then
+        iptables -t filter -N $guest_forwarding_ctrl
+    fi
+    iptables -t filter -A forwarding_guest_rule -j $guest_forwarding_ctrl
+    guest_access_ctrl_rules filter $guest_forwarding_ctrl
+    iptables -t filter -A $guest_forwarding_ctrl -j DROP
+    #guest fwd general rules
+    iptables -t filter -A forwarding_guest_rule -p udp -o eth1 -m udp --dport 53 -j ACCEPT
+    iptables -t filter -A forwarding_guest_rule -p tcp -o eth1 -m tcp --dport 53 -j ACCEPT
+    iptables -t filter -A forwarding_guest_rule -p tcp -o eth1 -m tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu
+
+    #wan -> guest
+    iptables -t filter -F zone_guest_dest_ACCEPT
+    iptables -t filter -A zone_guest_dest_ACCEPT -o br-lan2 -d 224.0.0.0/4 -p udp -m udp -j ACCEPT
+    iptables -t filter -A zone_guest_dest_ACCEPT -o br-lan2 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+
+    #forwarding chains
+    #guest <-> lan
+    iptables -t filter -F forwarding_guest_lan 1>/dev/null 2>&1
+    iptables -t filter -D forwarding_rule -j forwarding_guest_lan 1>/dev/null 2>&1
+    iptables -t filter -X forwarding_guest_lan 1>/dev/null 2>&1
+    iptables -t filter -N forwarding_guest_lan
+    iptables -t filter -A forwarding_rule -j forwarding_guest_lan
+    iptables -t filter -A forwarding_guest_lan -i br-lan2 -o br-lan -j DROP
+    iptables -t filter -A forwarding_guest_lan -i br-lan -o br-lan2 -j DROP
+}
+
+#
+#  bridge and wireless bridge mode
+#
+add_guest_ntw_chain_for_brigde()
+{
+    if [ "$guest_on" != "on" ]; then
+        return;
+    fi
+
+    #pre-routing
+    pre_rule=$(check_chain_exists nat prerouting_guest_rule)
+    if [ -z "$pre_rule" ]; then
+        iptables -t nat -N prerouting_guest_rule
+        iptables -t nat -A PREROUTING  -j prerouting_guest_rule
+    fi
+    iptables -t nat -F prerouting_guest_rule
+    iptables -t nat -A prerouting_guest_rule -i br+ -p udp -m udp --dport 53 -j ACCEPT
+    #pre-routing control rules
+    pre_ctl=$(check_chain_exists nat $guest_prerouting_ctrl)
+    if [ -z "$pre_ctl" ]; then
+        iptables -t nat -N $guest_prerouting_ctrl
+        iptables -t nat -A PREROUTING -i br-lan2 -j $guest_prerouting_ctrl
+    fi
+    guest_access_ctrl_rules nat $guest_prerouting_ctrl
+    iptables -t nat -A $guest_prerouting_ctrl -p tcp -m tcp --dport 80 -j DNAT --to-destination  $guest_ipaddr:$guest_HTTP_port
+    iptables -t nat -A $guest_prerouting_ctrl -p tcp -m tcp --dport 443 -j DNAT --to-destination $guest_ipaddr:$guest_HTTPS_port
+
+    #post-routering need to detect gateway status(move to wanled)
+    #iptables -t nat -F POSTROUTING
+    #iptables -t nat -A POSTROUTING -o br-lan -j MASQUERADE
+
+    #input
+    in_rule=$(check_chain_exists filter input_guest_rule)
+    if [ -z "$in_rule" ]; then
+        iptables -t filter -N input_guest_rule
+        iptables -t filter -A INPUT -j input_guest_rule
+    fi
+    iptables -t filter -F input_guest_rule
+    [ ! -z "$br_ipaddr" ] && iptables -t filter -A input_guest_rule -i br-lan2 -d $br_ipaddr/$br_netmask -j DROP
+    iptables -t filter -A input_guest_rule -i br-lan  -d $guest_ipaddr/$guest_netmask -j DROP
+
+    #forward
+    fwd_rule=$(check_chain_exists filter forwarding_guest_rule)
+    if [ -z "$fwd_rule" ]; then
+        iptables -t filter -N forwarding_guest_rule
+        iptables -t filter -A FORWARD -j forwarding_guest_rule
+    fi
+    iptables -t filter -F forwarding_guest_rule
+    iptables -t filter -A forwarding_guest_rule -i br+ -p udp -m udp --dport 53 -j ACCEPT    
+    iptables -t filter -A forwarding_guest_rule -i br-lan2 -d $guest_ipaddr/16 -j DROP
+
+    #fwd control rules
+    fwd_ctl=$(check_chain_exists filter $guest_forwarding_ctrl)
+    if [ -z "$fwd_ctl" ]; then
+        iptables -t filter -N $guest_forwarding_ctrl
+        iptables -t filter -A FORWARD -i br-lan2 -j $guest_forwarding_ctrl
+    fi
+    guest_access_ctrl_rules filter $guest_forwarding_ctrl
+    iptables -t filter -A $guest_forwarding_ctrl -j DROP
+
+
+}
+
+add_upnp_chain_for_bridge()
+{
+    add_miniupnpd_chain
+}
+
+#
+#  Guest network firewall initial flow
+#  note : firewall application fw3 is disabled under bridge and wirelss bridge mode
+#
+if [ "$wan_mode" = "auto" -o "$wan_mode" = "wbridge" ]; then
+    [ "$wan_mode" = "auto" ] && add_guest_ntw_chain_for_brigde
+    add_upnp_chain_for_bridge
+else
+    #upnp firewall moved to /usr/share/miniupnpd/firewall.include
+    #add_miniupnpd_chain
+    add_guest_ntw_chain
+fi

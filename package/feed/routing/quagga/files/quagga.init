@@ -1,0 +1,11 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2006 OpenWrt.org
+
+START=60
+start() {
+	/sbin/service_quagga.sh start
+}
+
+stop() {
+	/sbin/service_quagga.sh stop
+}

@@ -1,0 +1,63 @@
+config current_protocol 'current_protocol'
+        option protocol 'dhcp'
+
+config wan 'current_wan'
+        option ifname 'eth1'
+
+config static 'static'
+        option ipaddr '0.0.0.0'
+        option netmask '0.0.0.0'
+        option gateway '0.0.0.0'
+        option dns '0.0.0.0 0.0.0.0 0.0.0.0'
+		
+config pppoe 'pppoe'
+        option username ''
+        option password ''
+        option service ''
+        option ppp_mode '0'
+        option demand '15'
+        option keepalive '30 5'
+		
+config pptp 'pptp'
+        option mode '1'
+        option ipaddr '0.0.0.0'
+        option netmask '0.0.0.0'
+        option gateway '0.0.0.0'
+        option dns '0.0.0.0 0.0.0.0 0.0.0.0'
+        option server '0.0.0.0'
+        option username ''
+        option password ''
+        option ppp_mode '0'
+        option demand '15'
+        option keepalive '30 5'
+
+config l2tp 'l2tp'
+        option server '0.0.0.0'
+        option username ''
+        option password ''
+        option ppp_mode '0'
+        option demand '15'
+        option keepalive '30 5'
+
+config bridge 'bridge'
+	option ipaddr '0.0.0.0'
+	option netmask '0.0.0.0'
+	option gateway '0.0.0.0'
+	option mode 'dhcp'
+
+config wireless_bridge 'wireless_bridge'
+	option ssid ''
+	option band '0'
+	option security_mode 'OPEN'
+	option wpa_psk ''
+
+config optionalsettings 'optionalsettings'
+        option mtu_modify '0'
+        option wan_mtu '1500'
+        option wan_domain 'lan'
+        option wan_hostname ''
+
+config lan "lan" 
+	option ipaddr '192.168.1.1'
+	option netmask '255.255.255.0'
+	

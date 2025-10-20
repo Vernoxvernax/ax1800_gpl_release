@@ -1,0 +1,18 @@
+diff -Naur orig/doc/config/conf.d/compress.conf new/doc/config/conf.d/compress.conf
+--- orig/doc/config/conf.d/compress.conf	2021-11-30 11:22:11.318882626 +0800
++++ new/doc/config/conf.d/compress.conf	2021-11-30 11:23:01.818883443 +0800
+@@ -14,12 +14,12 @@
+ ## This directory should be changed per vhost otherwise you can
+ ## run into trouble with overlapping filenames
+ ##
+-compress.cache-dir         = cache_dir + "/compress"
++compress.cache-dir         = "/tmp/lighttpd_compress"
+ 
+ ##
+ ## FileTypes to compress.
+ ## 
+-compress.filetype          = ("text/plain", "text/html")
++compress.filetype          = ("application/x-javascript","application/javascript", "text/javascript")
+ 
+ ##
+ ## Maximum filesize that will be compressed.

@@ -1,0 +1,4 @@
+config remote_device
+        option enable 'off'
+        option IP ''
+        option macaddr '00:00:00:00:00:00'

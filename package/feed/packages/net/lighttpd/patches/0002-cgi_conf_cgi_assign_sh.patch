@@ -1,0 +1,11 @@
+diff -Naur orig/doc/config/conf.d/cgi.conf new/doc/config/conf.d/cgi.conf
+--- orig/doc/config/conf.d/cgi.conf	2021-11-30 11:18:07.590878685 +0800
++++ new/doc/config/conf.d/cgi.conf	2021-11-30 11:18:52.206879406 +0800
+@@ -16,6 +16,7 @@
+                                ".cgi" => "",
+                                ".rb"  => "/usr/bin/ruby",
+                                ".erb" => "/usr/bin/eruby",
++							   ".sh"  => "/bin/sh",
+                                ".py"  => "/usr/bin/python" )
+ 
+ ##

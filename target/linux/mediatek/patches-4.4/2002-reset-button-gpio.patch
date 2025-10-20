@@ -1,0 +1,12 @@
+diff -Naur orig/arch/arm64/boot/dts/mediatek/mt7622-mt7531-ax1800.dts new/arch/arm64/boot/dts/mediatek/mt7622-mt7531-ax1800.dts
+--- orig/arch/arm64/boot/dts/mediatek/mt7622-mt7531-ax1800.dts	2021-03-10 16:52:15.567009740 +0800
++++ new/arch/arm64/boot/dts/mediatek/mt7622-mt7531-ax1800.dts	2021-03-10 16:53:05.267010543 +0800
+@@ -55,7 +55,7 @@
+ 
+ 		reset {
+ 			label = "reset";
+-			gpios = <&pio 0 1>;
++			gpios = <&pio 96 1>;
+ 			linux,code = <KEY_RESTART>;
+ 		};
+ 

@@ -1,0 +1,25 @@
+diff -Naur orig/drivers/leds/Makefile new/drivers/leds/Makefile
+--- orig/drivers/leds/Makefile	2021-05-13 16:54:26.746400426 +0800
++++ new/drivers/leds/Makefile	2021-05-13 16:56:29.074402405 +0800
+@@ -76,3 +76,4 @@
+ 
+ # LED Triggers
+ obj-$(CONFIG_LEDS_TRIGGERS)		+= trigger/
++obj-$(CONFIG_LEDS_TRIGGER_NETDEV)	+= ledtrig-netdev.o
+diff -Naur orig/drivers/leds/trigger/Kconfig new/drivers/leds/trigger/Kconfig
+--- orig/drivers/leds/trigger/Kconfig	2021-05-13 16:53:45.954399767 +0800
++++ new/drivers/leds/trigger/Kconfig	2021-05-13 16:56:05.850402029 +0800
+@@ -116,6 +116,13 @@
+ 	  This enables direct flash/torch on/off by the driver, kernel space.
+ 	  If unsure, say Y.
+ 
++config LEDS_TRIGGER_NETDEV
++	tristate "LED Netdev Trigger"
++	depends on NET && LEDS_TRIGGERS
++	help
++	  This allows LEDs to be controlled by network device activity.
++	  If unsure, say Y.
++
+ config LEDS_TRIGGER_PANIC
+ 	bool "LED Panic Trigger"
+ 	depends on LEDS_TRIGGERS

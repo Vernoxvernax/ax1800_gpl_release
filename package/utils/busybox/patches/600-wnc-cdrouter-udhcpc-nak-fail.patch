@@ -1,0 +1,12 @@
+diff -aurN orig/dhcpc.c new/dhcpc.c
+--- orig/networking/udhcp/dhcpc.c	2021-07-23 17:38:09.695176072 +0800
++++ new/networking/udhcp/dhcpc.c	2021-07-23 17:45:16.775178412 +0800
+@@ -1528,7 +1528,7 @@
+ 				/* 1/2 lease passed, enter renewing state */
+ 				state = RENEWING;
+ 				client_config.first_secs = 0; /* make secs field count from 0 */
+-				change_listen_mode(LISTEN_KERNEL);
++				change_listen_mode(LISTEN_RAW);
+ 				log1("entering renew state");
+ 				/* fall right through */
+ 			case RENEW_REQUESTED: /* manual (SIGUSR1) renew */

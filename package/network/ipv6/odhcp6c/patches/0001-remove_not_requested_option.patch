@@ -1,0 +1,31 @@
+diff -Naur orig/src/dhcpv6.c new/src/dhcpv6.c
+--- orig/src/dhcpv6.c	2021-11-04 11:12:04.936886055 +0800
++++ new/src/dhcpv6.c	2021-11-04 11:14:03.020887965 +0800
+@@ -249,20 +249,20 @@
+ 	// Create ORO
+ 	if (!(client_options & DHCPV6_STRICT_OPTIONS)) {
+ 		uint16_t oro[] = {
+-			htons(DHCPV6_OPT_SIP_SERVER_D),
+-			htons(DHCPV6_OPT_SIP_SERVER_A),
++			//htons(DHCPV6_OPT_SIP_SERVER_D),
++			//htons(DHCPV6_OPT_SIP_SERVER_A),
+ 			htons(DHCPV6_OPT_DNS_SERVERS),
+ 			htons(DHCPV6_OPT_DNS_DOMAIN),
+ 			htons(DHCPV6_OPT_SNTP_SERVERS),
+ 			htons(DHCPV6_OPT_NTP_SERVER),
+-			htons(DHCPV6_OPT_AFTR_NAME),
+-			htons(DHCPV6_OPT_PD_EXCLUDE),
++			//htons(DHCPV6_OPT_AFTR_NAME),
++			//htons(DHCPV6_OPT_PD_EXCLUDE),
+ #ifdef EXT_CER_ID
+ 			htons(DHCPV6_OPT_CER_ID),
+ #endif
+-			htons(DHCPV6_OPT_S46_CONT_MAPE),
+-			htons(DHCPV6_OPT_S46_CONT_MAPT),
+-			htons(DHCPV6_OPT_S46_CONT_LW),
++			//htons(DHCPV6_OPT_S46_CONT_MAPE),
++			//htons(DHCPV6_OPT_S46_CONT_MAPT),
++			//htons(DHCPV6_OPT_S46_CONT_LW),
+ 		};
+ 		odhcp6c_add_state(STATE_ORO, oro, sizeof(oro));
+ 	}

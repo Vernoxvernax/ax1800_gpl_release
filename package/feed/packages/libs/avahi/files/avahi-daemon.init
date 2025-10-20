@@ -1,0 +1,42 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2006 OpenWrt.org
+START=61
+
+BIN=avahi-daemon
+DEFAULT=/etc/default/$BIN
+OPTIONS="-D"
+RUN_D=/var/run/$BIN
+CONF="/etc/avahi/avahi-daemon.conf"
+
+gen_hostname()
+{
+	domain_name=$(uci -q get dhcp.lan_dns.domain)
+	old_domain_name=$(cat $CONF | grep 'host-name' | awk -F '=' '{ print $2 }')
+	if [ -z "$old_domain_name" ]; then
+		sed -i "s/host-name=/host-name=$domain_name/" $CONF
+	else
+		sed -i "s/$old_domain_name/$domain_name/" $CONF
+	fi
+	touch $CONF
+}
+
+start() {
+	[ -f $DEFAULT ] && . $DEFAULT
+	mkdir -p $RUN_D
+	gen_hostname
+	$BIN $OPTIONS
+	#routername=`uci show router.info.name | awk -F '=' '{print $2}' |  sed 's/.$//' | sed 's/^.//'`
+	#avahi-set-host-name $routername
+	#lan_ip=`uci show network.lan.ipaddr | awk -F '=' '{print $2}' |  sed 's/.$//' | sed 's/^.//'`
+	#local_routername='myrouter.local'
+	#avahi-publish -a -R $local_routername $lan_ip &
+}
+
+stop() {
+  $BIN -k
+}
+
+reload() {
+  $BIN -r
+}
+

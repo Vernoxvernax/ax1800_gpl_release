@@ -1,0 +1,8 @@
+config	summary	'summary'
+	option	wifi_wmm	'on'
+	option	wifi_ack	'off'
+	option	qos_status	'off'
+	option	qos_mode	'1'
+	option	qos_unit	'1'
+	option	qos_value	'1000'
+	option	qos_count	'0'

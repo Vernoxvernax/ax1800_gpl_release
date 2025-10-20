@@ -1,0 +1,130 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2015 OpenWrt.org
+
+START=35
+
+check_profile()
+{
+    profile_idx=$1
+    if [ "$profile_idx" = "" ]; then
+        profile_idx=0
+    fi
+    profile_path=`cat /etc/wireless/l1profile.dat | grep INDEX${profile_idx}_profile_path= | awk -F "=" '{ print $2 }'`
+    if [ "$profile_path" != "" ]; then #DBDC
+        echo "1"
+    else
+        echo "0"
+    fi
+}
+
+check_dbdc()
+{
+    profile_idx=$1
+    if [ "$profile_idx" = "" ]; then
+        profile_idx=0
+    fi
+    profile_path=`cat /etc/wireless/l1profile.dat | grep INDEX${profile_idx}_profile_path= | awk -F "=" '{ print $2 }'`
+    dbdc_en=`echo $profile_path | grep ";"`
+    if [ "$dbdc_en" != "" ]; then #DBDC
+        echo "1"
+    else
+        echo "0"
+    fi
+}
+
+get_profile_path()
+{
+    profile_idx=$1
+    profile_path_idx=$2
+    if [ "$profile_idx" = "" ]; then
+        profile_idx=0
+    fi
+    if [ "$profile_path_idx" = "" ]; then
+        profile_path_idx=0
+    fi
+    profile_path_dbdc=`cat /etc/wireless/l1profile.dat | grep INDEX${profile_idx}_profile_path= | awk -F "=" '{ print $2 }'`
+    if [ "$profile_path_idx" = "0" ]; then
+        profile_path=`echo $profile_path_dbdc | awk -F ";" '{ print $1 }'`
+    fi
+    if [ "$profile_path_idx" = "1" ]; then
+        profile_path=`echo $profile_path_dbdc | awk -F ";" '{ print $2 }'`
+    fi
+    echo $profile_path
+}
+
+handle_profile2()
+{
+    profile2=$(check_profile 2)
+    if [ "$profile2" = "1" ]; then
+        dbdc_en2=$(check_dbdc 2)
+        if [ "$dbdc_en2" = "1" ]; then
+            profile_path2=$(get_profile_path 2 0)
+            ln -s $profile_path2 /tmp/mtk/wifi/wifi3
+        else
+            profile_path2=$(get_profile_path 2 0)
+            ln -s $profile_path1 /tmp/mtk/wifi/wifi3
+        fi
+    else
+        touch /tmp/mtk/wifi/tmp_wifi3
+        ln -s /tmp/mtk/wifi/tmp_wifi3 /tmp/mtk/wifi/wifi3
+    fi
+}
+
+handle_profile1()
+{
+    profile_idx=$1
+    profile1=$(check_profile 1)
+    if [ "$profile1" = "1" ]; then
+        dbdc_en1=$(check_dbdc 1)
+        if [ "$dbdc_en1" = "1" ]; then
+            profile_path1=$(get_profile_path 1 0)
+            profile_path2=$(get_profile_path 1 1)
+            if [ "$profile_idx" = "1" ]; then
+                ln -s $profile_path1 /tmp/mtk/wifi/rtdev
+                ln -s $profile_path2 /tmp/mtk/wifi/wifi3
+            elif [ "$profile_idx" = "2" ]; then
+                ln -s $profile_path1 /tmp/mtk/wifi/wifi3
+            fi
+        else
+            profile_path1=$(get_profile_path 1 0)
+            if [ "$profile_idx" = "1" ]; then
+                ln -s $profile_path1 /tmp/mtk/wifi/rtdev
+                handle_profile2
+            elif [ "$profile_idx" = "2" ]; then
+                ln -s $profile_path1 /tmp/mtk/wifi/wifi3
+            fi
+        fi
+    else
+        touch /tmp/mtk/wifi/tmp_rtdev
+        ln -s /tmp/mtk/wifi/tmp_rtdev /tmp/mtk/wifi/rtdev
+        handle_profile2 
+    fi
+}
+
+handle_profile0()
+{
+    profile0=$(check_profile 0)
+    if [ "$profile0" = "1" ]; then
+        dbdc_en0=$(check_dbdc 0)
+        if [ "$dbdc_en0" = "1" ]; then
+            profile_path0=$(get_profile_path 0 0)
+            profile_path1=$(get_profile_path 0 1)
+            ln -s $profile_path0 /tmp/mtk/wifi/2860
+            ln -s $profile_path1 /tmp/mtk/wifi/rtdev
+            handle_profile1 2
+        else
+            profile_path0=$(get_profile_path 0 0)
+            ln -s $profile_path0 /tmp/mtk/wifi/2860
+            handle_profile1 1
+        fi
+    else
+        touch /tmp/mtk/wifi/tmp_2860
+        ln -s /tmp/mtk/wifi/tmp_2860 /tmp/mtk/wifi/2860
+        handle_profile1 1
+    fi
+}
+
+start() {
+    mkdir -p /tmp/mtk/wifi
+    handle_profile0
+}

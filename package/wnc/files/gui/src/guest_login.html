@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html dir="">
+
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <title>Guest access</title>
+    <meta http-equiv="expires" content="0">
+    <meta http-equiv="cache-control" content="no-cache">
+    <meta http-equiv="pragma" content="no-cache">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <!--css-->
+    <link rel="stylesheet" href="./css/bootstrap.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->"">
+    <link rel="stylesheet" href="./css/style.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->"">
+    <link rel="stylesheet" href="./css/app.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->"">
+    <link rel="stylesheet" href="./css/pages.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->"">
+    <link rel="stylesheet" href="./css/login.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->"">
+    <!--jquery-->
+    <script src="js/jquery-3.6.0.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <!--source code-->
+    <script src="assets/common.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    
+    <script language="javascript" type="text/javascript" src="assets/md5_2.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <!--fix IE browser issue-->
+    <script src="js/polyfill.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->""></script>
+    <!--add language library part for html -->
+    <script src="js/vue.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <script src="js/vue-i18n.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <!--change the language for the layout-->
+    <script src="js/const_languages.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <script src="js/gui_common_api.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <script src="js/dynamic_change_languages.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->""></script>
+    <script>
+        var do_check=0;
+        function set_success_callback(resp, status, xhr) {
+            console.log(resp.Information.validated_result);
+            $("#id_result_div").css('visibility', 'visible');
+            if(resp.Information.validated_result == "success"){
+                $("#id_response_msg").css('visibility', 'visible');
+                $("#id_response_msg").html(language_app.$t('guest_login.str_success'));
+                do_check=1;
+                var url = "https://"+location.hostname;
+                var path = location.pathname;
+                if(url.indexOf("connectivitycheck.gstatic.com") != -1 && path.indexOf("generate_204") == -1){
+                    url = url +"/generate_204";
+                    console.log(url);
+                }
+                setTimeout(function(){ location.replace(url); }, 700);
+            }else{
+                $("#id_response_msg").css('visibility', 'visible');
+                if(resp.Information.validated_result == "lock") {
+                    $("#id_response_msg").html(language_app.$t('guest_login.str_lock'));
+                } else {
+                    if(resp.Information.validated_result == "failed1") {
+                        $("#id_response_msg").html(language_app.$t('guest_login.str_error1'));
+                    }else if(resp.Information.validated_result == "failed2") {
+                        $("#id_response_msg").html(language_app.$t('guest_login.str_error2'));
+                    }else if(resp.Information.validated_result == "failed3") {
+                        $("#id_response_msg").html(language_app.$t('guest_login.str_error3'));
+                    }else if(resp.Information.validated_result == "failed4") {
+                        $("#id_response_msg").html(language_app.$t('guest_login.str_error4'));
+                    }else{
+                        $("#id_response_msg").html(language_app.$t('index.str_error'));
+                    }
+                }
+            }
+        }
+
+        function set_error_callback(resp, status, xhr) {
+           $("#id_result_div").css('visibility', 'visible');
+           $("#id_response_msg").css('visibility', 'visible');
+		   $("#id_response_msg").html(language_app.$t('guest_login.str_error'));
+        }
+
+        function send_form(){
+            var form_data = make_jsondata_from_form('id_login_form','handle_guest_login');
+            console.log(form_data);
+            common_set_data(form_data,set_success_callback,set_error_callback);
+        }
+
+        $(function() {
+            $("#id_btn_login").click(function(){
+                if($("#http_passwd").val().length < 4 || $("#http_passwd").val().length > 32){
+                    alert(language_app.$t('guest_login.str_alert_pw_invalid'));
+                    return;
+                }
+                if(do_check == 1){
+                    alert(language_app.$t('guest_login.str_refresh_page_conn_internet'));
+                    return;
+                }
+                send_form();
+            });
+
+            $("#http_passwd").keydown(function (event) {
+                var control_code = (event.keyCode ? event.keyCode : event.which);
+                if (control_code == 13) {  //Enter
+                    $("#http_passwd").blur();
+                    $( "#id_btn_login" ).trigger( "click" );
+                }
+            });
+
+            $("#http_passwd").focus(function(){
+                $("#id_result_div").css('visibility', 'hidden');
+                this.type = "text";
+            }).blur(function(){
+                this.type = "password";
+            });
+        });
+    </script>
+</head>
+
+<body id="blocked" class="access_bk">
+    <div id="content">
+        <div id="language_setting">
+            <div id="img_logo" class="row divider">
+            </div>
+            <div class="row">
+                <div class="h1 access_title">
+                    <h1>
+                        <span v-html="$t('guest_login.str_title')"></span>
+                    </h1>
+                </div>
+                <div class="info-text access_text">
+                    <p>
+                       <span v-html="$t('guest_login.str_sub_title')"></span>
+                    </p>
+                    <div class="formwrapper">
+                        <form id="id_login_form" autocomplete="off">
+                            <div class="field">
+                                <label for="password">
+                                    <span v-html="$t('guest_login.str_passwd')"></span>
+                                </label>
+                                <input type="password" id="http_passwd" name="http_passwd" style="color:black" maxlength="32">
+                            </div>
+							<br>
+                            <div class="error"  id="id_result_div" style="visibility: hidden;">
+								<span id="id_response_msg"  style="visibility: hidden;" ></span>
+                            </div>
+							<br>
+                            <div class="accessBtn">
+                                <a id="id_btn_login" v-html="$t('guest_login.str_login')"></a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

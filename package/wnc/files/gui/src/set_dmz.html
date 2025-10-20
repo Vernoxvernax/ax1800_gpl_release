@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <title>DMZ</title>
+    <meta http-equiv="expires" content="0">
+    <meta http-equiv="cache-control" content="no-cache">
+    <meta http-equiv="pragma" content="no-cache">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<!--css-->
+    <link rel="stylesheet" href="./css/bootstrap.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/style.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/app.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/pages.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+	<link rel="stylesheet" href="./css/theme.blue.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+	<link rel="stylesheet" href="./css/theme.dark.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+	<!--jquery-->
+    <script src="js/jquery-3.6.0.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<!--source code-->
+    <script type="text/javascript" src="./assets/respond.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    
+    <script language="javascript" type="text/javascript" src="./assets/custom.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<!--fix IE browser issue-->
+	<script src="js/polyfill.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <!--add language library part for html -->
+    <script src="js/vue.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <script src="js/vue-i18n.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <!--change the language for the layout-->
+	<script src="js/const_languages.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script src="js/gui_common_api.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script src="js/jquery.tablesorter.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script src="js/parser-network.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <script src="js/dynamic_change_languages.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script>
+		var database ;
+		
+		function closeModal(mac) {
+			console.log("mac:"+mac);
+			$('#DHCPTable').hide();
+			$('#id_dmz_mac').val(mac);
+		}
+		
+		function mount_check_event()
+		{
+			mount_check_function_int('id_dmz_src_ip_0',1,223,database.Information.dmz_src_ip_start.split(".")[0],language_app.$t('dashboard_configuration.str_lan_alert_internet_ip0'),1);
+			mount_check_function_int('id_dmz_src_ip_1',0,255,database.Information.dmz_src_ip_start.split(".")[1],language_app.$t('dashboard_configuration.str_lan_alert_internet_ip1'),1);
+			mount_check_function_int('id_dmz_src_ip_2',0,255,database.Information.dmz_src_ip_start.split(".")[2],language_app.$t('dashboard_configuration.str_lan_alert_internet_ip1'),1);						
+			mount_check_function_int('id_dmz_src_ip_3',1,254,database.Information.dmz_src_ip_start.split(".")[3],language_app.$t('dashboard_configuration.str_lan_alert_internet_ip2'),1);	
+			mount_check_function_int('id_dmz_src_ip_4',1,254,database.Information.dmz_src_ip_end.split(".")[3],language_app.$t('dashboard_configuration.str_lan_alert_internet_ip2'),1);
+			mount_check_function_int('id_dmz_dest_ip3',1,254,database.Information.dmz_dest_ip.split(".")[3],language_app.$t('dashboard_configuration.str_lan_alert_internet_ip2'),1);				
+			mount_check_function_mac("id_dmz_mac","00:00:00:00:00:00",language_app.$t('dashboard_configuration.str_lan_alert_mac'));				
+		}
+		
+		function enable_all()
+		{
+			for(i=0;i<5;i++)
+				$('#id_dmz_src_ip_'+i).removeAttr("disabled","disabled");
+			$('#id_dmz_dest_ip3').removeAttr("disabled","disabled");
+			$('#id_dmz_mac').removeAttr("disabled","disabled");
+			$('#id_dhcp_table_btn').removeAttr("disabled","disabled");
+			$('#dmz_src_any_0').removeAttr("disabled","disabled");
+			$('#dmz_src_any_1').removeAttr("disabled","disabled");
+			$('#dmz_dest_any_0').removeAttr("disabled","disabled");
+			$('#dmz_dest_any_1').removeAttr("disabled","disabled");
+		}
+		
+		function disable_all()
+		{
+			for(i=0;i<5;i++)
+				$('#id_dmz_src_ip_'+i).attr("disabled","disabled");
+			$('#id_dmz_dest_ip3').attr("disabled","disabled");
+			$('#id_dmz_mac').attr("disabled","disabled");
+			$('#id_dhcp_table_btn').attr("disabled","disabled");
+			$('#dmz_src_any_0').attr("disabled","disabled");
+			$('#dmz_src_any_1').attr("disabled","disabled");
+			$('#dmz_dest_any_0').attr("disabled","disabled");
+			$('#dmz_dest_any_1').attr("disabled","disabled");
+		}
+		
+		function use_any_src_ip(use_any)
+		{
+			if (use_any == 'yes') {
+				update_page_content('dmz_src_any_0','clear');
+				update_page_content('dmz_src_any_1','set');
+				update_page_content('id_dmz_src_any','set','1');
+				for(i=0;i<5;i++)
+					$('#id_dmz_src_ip_'+i).attr("disabled","disabled");
+			} else {
+				update_page_content('dmz_src_any_1','clear');
+				update_page_content('dmz_src_any_0','set');
+				update_page_content('id_dmz_src_any','set','0');
+				
+				for(i=0;i<5;i++)
+					$('#id_dmz_src_ip_'+i).removeAttr("disabled","disabled");
+			}
+		}
+		
+		function use_dest_ip()
+		{
+			update_page_content('dmz_dest_any_0','clear');
+			update_page_content('dmz_dest_any_1','set');
+			update_page_content('id_dmz_dest_any','set','1');
+			$('#id_dmz_dest_ip3').removeAttr("disabled","disabled");
+			$('#id_dmz_mac').attr("disabled","disabled");
+			$('#id_dhcp_table_btn').attr("disabled","disabled");
+		}
+		
+		function use_dest_mac()
+		{
+			update_page_content('dmz_dest_any_1','clear')
+			update_page_content('dmz_dest_any_0','set');
+			update_page_content('id_dmz_dest_any','set','0');
+			$('#id_dmz_dest_ip3').attr("disabled","disabled");
+			$('#id_dmz_mac').removeAttr("disabled","disabled");
+			$('#id_dhcp_table_btn').removeAttr("disabled","disabled");
+		}
+		
+		function success_callback(resp, status, xhr) {	
+			console.log(resp);
+			database = resp;
+
+			var dmz_status = resp.Information.dmz_status;
+			var dmz_src_any = resp.Information.dmz_src_any;
+			var dmz_src_ip_start = resp.Information.dmz_src_ip_start;
+			var dmz_src_ip_end = resp.Information.dmz_src_ip_end;
+			var dmz_dest_any = resp.Information.dmz_dest_any;
+			var dmz_dest_ip = resp.Information.dmz_dest_ip;
+			var dmz_mac = resp.Information.dmz_mac;
+							
+			if (dmz_status == "yes") {
+				//update DMZ checkbox
+				update_page_content('_dmz_enable','set');
+				update_page_content('id_dms_status','set','yes');
+				enable_all();
+				
+				//update src ip radio
+				if (dmz_src_any == 1) {
+					use_any_src_ip('yes');
+				} else {
+					use_any_src_ip('no');
+				}
+				
+				//update dest ip radio
+				if (dmz_dest_any == 1) {
+					use_dest_ip();
+				} else {
+					use_dest_mac();
+				}
+			} else {
+				update_page_content('_dmz_enable','clear');
+				update_page_content('id_dms_status','set','no');
+				
+				if (dmz_src_any == 1) {
+					update_page_content('id_dmz_src_any','set','1');
+					update_page_content('dmz_src_any_1','set');
+					update_page_content('dmz_src_any_0','clear')
+				} else {
+					update_page_content('id_dmz_src_any','set','0');
+					update_page_content('dmz_src_any_0','set');
+					update_page_content('dmz_src_any_1','clear');
+				}
+				
+				if (dmz_dest_any == 1) {
+					update_page_content('id_dmz_dest_any','set','1');
+					update_page_content('dmz_dest_any_1','set');
+					update_page_content('dmz_dest_any_0','clear');
+				} else {
+					update_page_content('id_dmz_dest_any','set','0');
+					update_page_content('dmz_dest_any_0','set');
+					update_page_content('dmz_dest_any_1','clear');
+					use_dest_mac();
+				}
+				disable_all();
+			}
+						
+			for(i=0;i<4;i++)
+				update_page_content('id_dmz_src_ip_'+i,'set',dmz_src_ip_start.split(".")[i]);
+			update_page_content('id_dmz_src_ip_4','set',dmz_src_ip_end.split(".")[3]);
+			update_page_content("id_dmz_dest_ip3",'set',dmz_dest_ip.split(".")[3]);			
+			update_page_content("id_dmz_mac","set",dmz_mac);
+			var ip_arr=resp.Information.ip
+			ip_arr=ip_arr.split('.');
+			update_page_content("id_dmz_dest_ip0","set",ip_arr[0]);
+			update_page_content("id_dmz_dest_ip1","set",ip_arr[1]);
+			update_page_content("id_dmz_dest_ip2","set",ip_arr[2]);
+			//id_dmz_dest_ip0
+			
+			//set all hidden value to check the save change
+			update_page_content('id_dmz_src_ip_start','set',dmz_src_ip_start);
+			update_page_content('id_dmz_src_ip_end','set',dmz_src_ip_end);
+			update_page_content('id_dmz_dest_ip','set',dmz_dest_ip);			
+			
+			mount_check_event();
+			
+			$('#language_setting').data('serialize',$('#language_setting').serialize());
+			console.log("###### Init "+$('#language_setting').serialize());
+		}
+		
+		function dhcp_success_callback(resp, status, xhr) {	
+			//should update the gui each data from here
+			//put data to id_dhcp_list
+			console.log(resp);
+			update_page_content('id_dhcp_list','clear');
+			var count = parseInt(resp.Information.count, 10);
+			var select_button_str = language_app.$t('common_btn_list.btn_str_select');
+			for(var i = 0; i<count; i++){
+				update_page_content('id_dhcp_list','set',resp.Information.entry[i]);
+				$("#select_button_"+i).text(select_button_str);
+			}
+			
+			var sorting_theme;
+			sorting_theme = "dark";
+				
+			//sorting method on dhcp table list
+			$("#id_Table_sort").tablesorter({
+				theme: sorting_theme,
+				widgets: ['zebra']
+			});
+			//$( "id_Table_sort" ).addClass( "DHCP_table" );
+			
+			
+			//fix the refresh button cause multiple data shown on GUI
+			$("#id_Table_sort").trigger("update");
+			
+			$('#loader').hide();	
+			$('#DHCPTable').show();
+		}
+		
+		function set_success_callback(resp, status, xhr) {	
+			//only reload page
+			console.log(resp);
+			location.reload();
+		}
+		
+		function combine_update_ip_data(){
+			//get all ip data
+			var dmz_src_ip_start = update_page_content('id_dmz_src_ip_0','get')+'.'+update_page_content('id_dmz_src_ip_1','get')+'.'+update_page_content('id_dmz_src_ip_2','get')+'.'+update_page_content('id_dmz_src_ip_3','get');
+			var dmz_src_ip_end = update_page_content('id_dmz_src_ip_0','get')+'.'+update_page_content('id_dmz_src_ip_1','get')+'.'+update_page_content('id_dmz_src_ip_2','get')+'.'+update_page_content('id_dmz_src_ip_4','get');
+			var dmz_end_ip = update_page_content('id_dmz_dest_ip0','get')+'.'+update_page_content('id_dmz_dest_ip1','get')+'.'+update_page_content('id_dmz_dest_ip2','get')+'.'+update_page_content('id_dmz_dest_ip3','get');
+		
+			//set all hidden value
+			update_page_content('id_dmz_src_ip_start','set',dmz_src_ip_start);
+			update_page_content('id_dmz_src_ip_end','set',dmz_src_ip_end);
+			update_page_content('id_dmz_dest_ip','set',dmz_end_ip);
+		}
+		
+		function check_changed()
+		{
+			//console.log("#### check_changed "+$('#language_setting').serialize());
+			if($('#language_setting').serialize()==$('#language_setting').data('serialize')){
+				alert(language_app.$t('block_page.str_config_nochange'));
+				console.log("Form not changed");
+				return 1;
+			}
+			else{
+				console.log("Form changed");
+				return 0;
+			}
+		}	
+
+		function apply_check()
+		{
+			var ip_0 = $('#id_dmz_src_ip_0').val();
+			var ip_1 = $('#id_dmz_src_ip_1').val();
+			var ip_2 = $('#id_dmz_src_ip_2').val();
+			var start_ip = $('#id_dmz_src_ip_3').val();
+			var end_ip = $('#id_dmz_src_ip_4').val();
+			var use_src_any = update_page_content('id_dmz_src_any','get');
+			var use_dest_any = update_page_content('id_dmz_dest_any','get');
+					
+			if (use_src_any == 0) {	
+				if (parseInt(ip_0) == 0) {
+					alert(language_app.$t('dashboard_configuration.str_lan_alert_internet_ip0'));
+					return 1;
+				}
+				
+				if (parseInt(start_ip) == 0) {
+					alert(language_app.$t('dashboard_configuration.str_lan_alert_internet_ip2'));
+					return 1
+				}
+			
+				if (parseInt(end_ip) == 0) {
+					alert(language_app.$t('dashboard_configuration.str_lan_alert_internet_ip2'));
+					return 1
+				}
+								
+				if (parseInt(start_ip) >= parseInt(end_ip)) {
+					alert(language_app.$t('dashboard_consec_DMZ.str_dmz_start_greater_end_alert'));
+					return 1;
+				}
+			}
+			
+			if (use_dest_any == 1) {
+				var dmz_dest_ip = update_page_content('id_dmz_dest_ip3','get')
+				if (parseInt(dmz_dest_ip) <= 0 || parseInt(dmz_dest_ip) > 255) {
+					alert(language_app.$t('dashboard_configuration.str_lan_alert_internet_ip2'));
+					return 1;
+				}
+			} else {
+				var dmz_mac = update_page_content('id_dmz_mac','get');
+				if (dmz_mac == "00:00:00:00:00:00") {
+					alert(language_app.$t('dashboard_configuration.str_lan_alert_mac'));
+					return 1;
+				}
+			}
+		}
+
+		$(function() {
+			common_get_data("get",success_callback);
+		
+			//mount event on those button
+			$("#btnSave").click(function(){
+				//we need combine each editor box ip to one editor for cgi
+				combine_update_ip_data();
+				if(check_changed() == 1)
+					return;
+					
+				if(apply_check() == 1)
+					return;
+				
+				var form_data = make_jsondata_from_form('language_setting','set');
+				console.log(form_data);
+				$('#loader').show();
+				common_set_data(form_data,set_success_callback);
+			});	
+			$("#id_dhcp_table_btn").click(function(){
+				common_get_data("get_dhcp",dhcp_success_callback);
+				$('#loader').show();
+				
+			});	
+			
+			$("#dmz_src_any_1").click(function(){
+				use_any_src_ip('yes');
+			});
+			
+			$("#dmz_src_any_0").click(function(){
+				use_any_src_ip('no');
+			});
+			
+			$("#dmz_dest_any_1").click(function(){
+				use_dest_ip();
+			});
+			
+			$("#dmz_dest_any_0").click(function(){
+				use_dest_mac();
+			});
+			
+			$("#btnRefresh").click(function(){
+				common_get_data("get_dhcp",dhcp_success_callback);
+			});	
+					
+			$("#btnClose").click(function(){
+				$('#DHCPTable').hide();
+			});
+
+			$("#_dmz_enable").click(function(){
+				var status = update_page_content('_dmz_enable','get');
+				var src_any = $('#id_dmz_src_any').val()
+				var dest_any = $('#id_dmz_dest_any').val()
+				if (status.indexOf('checked') !== -1) {
+					update_page_content('_dmz_enable', 'clear');
+					update_page_content('id_dms_status','set','no');
+					if (src_any == "1") 
+						use_any_src_ip('yes');
+					else
+						use_any_src_ip('no');
+						
+					if (dest_any == '1')
+						use_dest_ip();
+					else
+						use_dest_mac();
+					disable_all();					
+				} else {
+					update_page_content('_dmz_enable', 'set');
+					update_page_content('id_dms_status','set','yes');
+					enable_all();
+					if (src_any == "1") 
+						use_any_src_ip('yes');
+					else
+						use_any_src_ip('no');
+						
+					if (dest_any == '1')
+						use_dest_ip();
+					else
+						use_dest_mac();
+				}
+			});
+		});
+	</script>
+</head>
+
+<body onload="parent.location.hash='DMZ'" class="modal-open" >
+    <form id="language_setting" name="status">
+		<input type="hidden" id="id_dms_status" name="dmz_status" value="">
+        <input type="hidden" id="id_dmz_src_any" name="dmz_src_any" value="">
+		<input type="hidden" id="id_dmz_dest_any" name="dmz_dest_any" value="">
+		<input type="hidden" id="id_csrf_token_value" value="" name="csrf_token_value">
+		
+        <center>
+            <div id="currentPage">DMZ</div>
+            <div class="container content-t">
+                <div class="row content-color">
+					<!--Top Menu-->
+					<div class="container nav-fixtop">
+						<div id="mobile-bar">
+							<a class="menu-button c_page_menuButton"></a>
+							<a class="logo"></a>
+						</div>
+						<div id="header">
+							<div class="row">
+								<div class="col-md-12 col-sm-12 col-xs-12">
+									<div style="height: 10px; margin-left: 200px;">&nbsp;</div>
+									<div class="text-right" style="height: 20px; line-height: 1.3;">
+										<div class="log_in"></div><a class="Logout" href="javascript:logout(1)"><span v-html="$t('page_top_menu.str_logout')"></span></a>
+									</div>
+									<div style="height: 10px">&nbsp;</div>
+								</div>
+								<div class="col-md-12 col-sm-12 col-xs-12" style="height:15px">
+									<p class="brand-Version"><span v-html="$t('page_top_menu.str_version')"></span>:<span id="id_common_device_fw_version"></span>
+									</p>
+									<div style="height: 10px">&nbsp;</div>
+								</div>
+								<!--#exec cmd=". /sbin/update_brandlogo_hyperlink.sh"-->
+								<div class="col-md-9 col-sm-8 col-xs-6" style="height:22px">
+									<p class="brand-Name"> AX1800 Gigabit WiFi Router<span class="brand-ModelName"></span></p>
+								</div>
+								<div class="col-md-12 col-sm-12 col-xs-12">
+									<div style="height: 15px">&nbsp;</div>
+								</div>
+							</div>
+						</div>
+						<div class="row first-Menu" style="height:40px" style="display:none">
+							<div class="c_page_top_dashboard" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4" href="dh_devinfo.html">
+								<span v-html="$t('page_top_menu.str_dashboard')"></span></a>
+							</div>
+							<div class="c_page_top_configuration" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4 first-Menu-Sel" href="set_wan.html">
+								<span v-html="$t('page_top_menu.str_settings')"></span></a>
+							</div>
+							<div class="c_page_top_config_storage" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4 " href="usb_ftp_server.html">
+								<span v-html="$t('page_top_menu.str_usb_storage')"></span></a>
+							</div>
+						</div>
+					</div>
+
+					<!--Left Menu-->
+                    <div class="col-md-left" id="leftarea">
+                        <div id="leftMenu" class="left-menu">
+                            <nav class="nav navbar-default navbar-static-side" role="navigation">
+                                <div class="sidebar-collapse">
+                                    <ul class="nav__list nav metismenu" id="side-menu">
+                                        <li class="c_page_left_config_connectivity" style="display:none">
+                                            <input id="connectivity" type="radio" name="toggle" />
+                                            <label for="connectivity" class="top-menu-link ">
+                                                <span class="fa fa-angle-right left-menu-tri "></span>
+												<span v-html="$t('config_page_left_menu.str_connectivity')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_connectivity_wan" id="wan" style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_wan.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_wan')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_connectivity_config" id="configuration"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_lan.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_lan')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_connectivity_vlan" id="vlan"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_vlan.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_vlan')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_connectivity_mac" id="mac"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_mac_clone.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_mac_clone')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                        <li class="c_page_left_config_wifi" style="display:none">
+                                            <input id="wifi" type="radio" name="toggle" />
+                                            <label for="wifi" class="top-menu-link">
+                                                <span class="fa fa-angle-right left-menu-tri"></span>
+                                                <span v-html="$t('config_page_left_menu.str_wifi')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_wifi_basicWireless" id="basicWireless"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected"
+                                                            href="set_basic_wifi.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_wifi_basic_settings')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_wifi_guestAccess" id="guestAccess"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_guest.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_wifi_guest_network')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_wifi_wifiBeamforming" id="wifiBeamforming"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_adv_wifi.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_wifi_beamforming')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                        <li class="c_page_left_config_security" style="display:none">
+                                            <input id="security" type="radio" name="toggle" checked/>
+                                            <label for="security" class="top-menu-link">
+                                                <span class="fa fa-angle-right left-menu-tri"></span>
+                                                <span v-html="$t('config_page_left_menu.str_security')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_security_firewall" id="firewall"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected"
+                                                            href="set_firewall.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_firewall')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_wifi_macFilter" id="macFilter"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_wifi_filter.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_wireless_mac_filter')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_security_urlFilter" id="url_filter"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_url_filter.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_url_filtering')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_ddns" id="ddns"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_ddns.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_ddns')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_DMZ" id="DMZ"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected  submenu-selected" href="set_dmz.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_dmz')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_administration_gateway" id="gateway"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_upnp.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_UPnP')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_portForwarding" id="portForwarding"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_portfwd.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_port_forwarding')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_qos" id="qos"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_qos.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_qos')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                        <li class="c_page_left_config_administration" style="display:none">
+                                            <input id="administration" type="radio" name="toggle" />
+                                            <label for="administration" class="top-menu-link">
+                                                <span class="fa fa-angle-right left-menu-tri"></span>
+                                                <span v-html="$t('config_page_left_menu.str_device_management')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_administration_admin" id="admin"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected"
+                                                            href="set_system.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_system_settings')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_password" id="password"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_password.html">
+														<span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+														<span v-html="$t('config_page_left_menu.str_device_management_login_password')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_management" id="management"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_mgmt.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_management')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_troubleshooting_diagnostics" id="ping"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_ping_test.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_ping_test')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_troubleshooting_log" id="log" style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_log.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_log')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_administration_cwmp" id="cwmp"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected " href="set_cwmp.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span>CWMP</span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_backup" id="backup"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_backup_restore.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_backup_restore')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_reset" id="reset"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_reboot_reset.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_reboot_reset')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_firmware" id="firmware"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected " href="set_firmware.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_update')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_fota" id="fota"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_fota.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_fota')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </nav>
+                        </div>
+                    </div>
+					
+					<!--Main-->
+                    <div style="overflow:auto; height:100%">
+                        <div class="col-md-right expand-transition" id="rightContent">					
+                            <div class="right-content">
+								<div class="table-title" v-html="$t('dashboard_consec_DMZ.str_dmz_title')"></div>
+                                <hr class="table-title-underline">
+                                <table class="table table-info">
+                                    <tbody>
+                                        <tr>
+                                            <td>
+                                                <!--<div class="checker "><span class="SelDMZ"><input type="checkbox" id="_dmz_enable" name="_dmz_enable" value="1" onclick="SelDMZ(this);update_checked(this.name)"></span></div><span class="checkstd" v-html="$t('dashboard_consec_DMZ.str_dmz_status')"></span>-->
+												<div class="checker "><span class="SelDMZ"><input type="checkbox" id="_dmz_enable" name="_dmz_enable" value="1"></span></div><span class="checkstd" v-html="$t('dashboard_consec_DMZ.str_dmz_status')"></span>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard_consec_DMZ.str_dmz_source')"></td>
+                                            <td>
+                                                <div class="radio "><span class="SelSrc activateDMZ"><input type="radio" id="dmz_src_any_1" name="_dmz_src_any" value="1"></span></div><span class="radiostd" v-html="$t('dashboard_consec_DMZ.str_dmz_anyip')"></span>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>&nbsp;</td>
+                                            <td>
+                                                <div class="radio empty"><span class="SelSrc activateDMZ"><input type="radio" id="dmz_src_any_0" name="_dmz_src_any" value="0"></span></div>
+                                                <input id="id_dmz_src_ip_start" type="hidden" name="dmz_src_ip_start" maxlength="16" value="" class="num" style="width:160px">
+												<input id="id_dmz_src_ip_0" type="text" class="num SelSrcInput" maxlength="3" style="width:100px" value="0" name="dmz_src_ip_0">&nbsp;.
+                                                <input id="id_dmz_src_ip_1" type="text" class="num SelSrcInput" maxlength="3" style="width:100px" value="0" name="dmz_src_ip_1">&nbsp;.
+                                                <input id="id_dmz_src_ip_2" type="text" class="num SelSrcInput" maxlength="3" style="width:100px" value="0" name="dmz_src_ip_2">&nbsp;.
+                                                <input id="id_dmz_src_ip_3" type="text" class="num SelSrcInput" maxlength="3" style="width:100px" value="0" name="dmz_src_ip_3">&nbsp;
+                                                to
+												<input id="id_dmz_src_ip_end" type="hidden" name="dmz_src_ip_end" maxlength="16" value="" class="num" style="width:160px">
+                                                <input id="id_dmz_src_ip_4" type="text" class="num SelSrcInput" maxlength="3" style="width:100px" value="" name="dmz_src_ip_4">
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan="2">
+                                                <hr class="table-title-underline">
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard_consec_DMZ.str_dmz_dest')"></td>
+                                            <td>
+                                                <div class="radio ">
+													<span class="activateDMZ SelDst"><input type="radio" id="dmz_dest_any_1" name="_dmz_dest_any" value="1"></span>
+												</div>
+												<span class="radiostd" v-html="$t('dashboard_consec_DMZ.str_dmz_dest_ip')"></span> 
+												<span id="id_dmz_dest_ip0">192</span> . <span id="id_dmz_dest_ip1">168</span> . <span id="id_dmz_dest_ip2">1</span>.&nbsp;
+                                                <input id="id_dmz_dest_ip3" type="text" class="num SelDstInput" maxlength="3" style="width:100px" value="0" name="dmz_ipaddr">
+												<input id="id_dmz_dest_ip" type="hidden" name="dmz_dest_ip" maxlength="16" value="" class="num" style="width:160px">
+											</td>
+                                        </tr>
+                                        <tr>
+                                            <td>&nbsp;</td>
+                                            <td>
+                                                <div class="radio "><span class="activateDMZ SelDst"><input type="radio" id="dmz_dest_any_0" name="_dmz_dest_any" value="0"></span></div><span class="radiostd" v-html="$t('dashboard_consec_DMZ.str_dmz_dest_mac')"></span>
+                                                <input id="id_dmz_mac" type="text" class="num macInput" maxlength="17" size="15" value="00:00:00:00:00:00" name="dmz_mac">
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>&nbsp;</td>
+                                            <td>
+                                                <button id="id_dhcp_table_btn" class="btn DHCPBtn" type="button" name="dhcp_table" v-html="$t('common_btn_list.btn_str_show_dhcp')"></button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <div class="form-actions">
+                                    <button class="btn btn-primary " id="btnSave" type="button" name="" v-html="$t('common_btn_list.btn_str_save')"></button>
+                                    <button class="btncancel " id="btnCancel" type="button" name="" onclick="document.location.reload(true)" v-html="$t('common_btn_list.btn_str_cancel')"></button>
+                                </div>
+                                <br><br><br><!--<br><br><br><br>-->
+                            </div>
+                            <!-- END CONTENT -->
+                        </div>
+                    </div>
+                </div>
+
+				<!-- Loading Modal -->
+                <div id="loader" style="display: none;">
+                    <div class="modal" role="diglog" _v-f353fd1c="">
+                        <div class="modal-dialog modal-sm">
+                            <div class="modal-content">
+                                <div class="loadingImg" _v-f353fd1c="">
+                                    <div class="row">
+                                        <div class="col-md-12">
+                                            <div class="v-spinner">
+                                                <div class="v-clip" style="height: 35px; width: 35px; border-width: 2px; border-style: solid; border-color: rgb(0, 104, 217) rgb(0, 104, 217) transparent; border-radius: 100%; background: transparent !important;">&nbsp;</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-12">
+                                            <p>
+                                               <span v-html="$t('common_str_list.str_wait')"></span>...
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="DHCPTable" style="display: none;">
+                    <div class="modal" role="diglog" _v-f353fd1c="">
+                        <div class="modal-dialog" role="document" id="popModalDialog" style="width: 900px;">
+                            <div class="modal-content" id="popModalContent">
+
+                                <form method="post" action="apply.cgi?session_id=9c558e18eac5d0503bb8a9f4b72158a3" name="dhcp">
+                                    <input type="hidden" name="submit_button">
+                                    <input type="hidden" name="change_action">
+                                    <input type="hidden" name="submit_type">
+                                    <input type="hidden" name="small_screen">
+                                    <input type="hidden" name="ip">
+                                    
+                                    <div class="pop-modal">
+                                        <div class="modal-header">
+                                            <button class="close" type="button" onclick="closePopout()">×</button>
+                                            <h3 v-html="$t('dashboard_consec_DMZ.str_dmz_dhcp_title')"></h3>
+                                        </div>
+                                        <div class="modal-body">
+											<br>
+											<!--
+                                            <table class="table table-info">
+                                                <tbody>
+                                                    <tr>
+                                                        <td v-html="$t('dashboard_consec_DMZ.str_dmz_dhcp_sort')"></td>
+                                                        <td>
+                                                            <div class="selector"><span class="selectSpan"><p>IP Address</p></span>
+                                                                <select class="selectOption valid untouched pristine" id="DHCPSortBy" name="sortby" onchange="DHCPsortby();update_selected(this.name)">
+                                                                    <option value="ip" selected="">IP Address</option>
+                                                                    <option value="mac">MAC Address</option>
+                                                                    <option value="iface">Interface</option>
+                                                                    <option value="name">Client Name</option>
+                                                                </select>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+											-->
+                                            <hr class="table-title-underline" style="margin: -1em 0 1em 0">
+                                            <div class="table-box-warpper table-responsive">
+                                                <table id="id_Table_sort" class="table table-info-bg table-bordered tablesorter DHCP_table">
+                                                    <thead>
+                                                        <tr>
+                                                            <td v-html="$t('dashboard_consec_DMZ.str_dmz_dhcp_client')"></td>
+                                                            <td v-html="$t('dashboard_consec_DMZ.str_dmz_dhcp_interface')"></td>
+                                                            <td v-html="$t('dashboard_consec_DMZ.str_dmz_dhcp_ip')"></td>
+                                                            <td v-html="$t('dashboard_consec_DMZ.str_dmz_dhcp_mac')"></td>
+                                                            <td>&nbsp;</td>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody id="id_dhcp_list">
+													</tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button class="btn " id="btnRefresh" type="button" name="" onclick="refreshDHCPModal()" v-html="$t('common_btn_list.btn_str_refresh')"></button>
+                                            <button class="btn " id="btnClose" type="button" name="" v-html="$t('common_btn_list.btn_str_close')"></button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+
+                        </div>
+                    </div>
+                </div>
+               
+            </div>
+        </center>
+    </form>
+</body>
+</html>

@@ -1,0 +1,316 @@
+#!/bin/sh
+# Copyright (C) 2021 WNC <www.wnc.com.tw>
+# 	Author: Jackson Shih <jackson.shih@wnc.com.tw>
+
+#common_execute_method_param "$parameter" "$permission" "$get_cmd" "$set_cmd" "xsd:$type" "$forcedinform"
+#  $forcedinform should be set to 1 if the parameter is included in the inform message otherwise empty
+#  Default of $type = string
+
+#############################
+#   Entry point functuons   #
+#############################
+
+prefix_list="$prefix_list $DMROOT.XMPP."
+entry_execute_method_list="$entry_execute_method_list entry_execute_method_root_XMPP"
+entry_execute_method_list_forcedinform="$entry_execute_method_list_forcedinform  entry_execute_method_root_XMPP"
+
+entry_execute_method_root_XMPP() {
+    case "$1" in ""|"$DMROOT."|"$DMROOT.XMPP."*)
+        common_execute_method_obj "$DMROOT.XMPP." "0" 
+        common_execute_method_param  "$DMROOT.XMPP.ConnectionNumberOfEntries" "0" "$UCI_GET xmpp.local.ConnectionNumberOfEntries" "" "xsd:unsignedInt" 
+        #common_execute_method_obj "$DMROOT.XMPP.Connection." "0" 
+        common_execute_method_obj "$DMROOT.XMPP.Connection." "1" "add_connection"  "del_connection" "XMPP_Connection_browse_instances $1"
+        return 0;
+    ;;
+    esac
+    return $E_INVALID_PARAMETER_NAME;
+}
+
+#######################################
+#   Data model parameters functions   #
+#######################################
+XMPP_Connection_browse_instances() {
+    local name="$1"
+    local total_count
+    local i
+    total_count=`$UCI_GET xmpp.local.ConnectionNumberOfEntries 2> /dev/null`
+    for i in $(seq 1 $total_count)
+    do
+          sub_entry_xmpp_connection   "$name" "$i"
+    done
+    return 0
+}
+
+sub_entry_xmpp_connection() {
+    local j="$2"
+    local index=$((j-1))
+    
+    case_param "$1" belongto "$DMROOT.XMPP.Connection.$j." && {
+        common_execute_method_obj "$DMROOT.XMPP.Connection.$j." "1" ""  "del_connection $j"
+        common_execute_method_param  "$DMROOT.XMPP.Connection.$j.Enable" "1" "$UCI_GET xmpp.@Connection[$index].Enable" "xmpp_connection_set_value xmpp.@Connection[$index].Enable" "xsd:boolean" 
+        common_execute_method_param  "$DMROOT.XMPP.Connection.$j.Alias" "1" "$UCI_GET xmpp.@Connection[$index].Alias" "xmpp_connection_set_value xmpp.@Connection[$index].Alias" "xsd:string"
+        common_execute_method_param  "$DMROOT.XMPP.Connection.$j.Username" "1" "xmpp_connection_get_envalue xmpp.@Connection[$index].Username" "xmpp_connection_set_envalue xmpp.@Connection[$index].Username"  "xsd:string"
+        common_execute_method_param  "$DMROOT.XMPP.Connection.$j.Password" "1" "" "xmpp_connection_set_envalue xmpp.@Connection[$index].Password"  "xsd:string"
+        common_execute_method_param  "$DMROOT.XMPP.Connection.$j.Domain" "1" "$UCI_GET xmpp.@Connection[$index].Domain" "xmpp_connection_set_value xmpp.@Connection[$index].Domain"  "xsd:string"
+        common_execute_method_param  "$DMROOT.XMPP.Connection.$j.Resource" "1" "$UCI_GET xmpp.@Connection[$index].Resource" "xmpp_connection_set_value xmpp.@Connection[$index].Resource"  "xsd:string"
+        common_execute_method_param  "$DMROOT.XMPP.Connection.$j.JabberID" "0" "xmpp_connection_get_JabberID xmpp.@Connection[$index]" "" "xsd:string"
+	common_execute_method_param  "$DMROOT.XMPP.Connection.$j.Status" "1" "$UCI_GET xmpp.@Connection[$index].Status" "" "xsd:string"
+        common_execute_method_param  "$DMROOT.XMPP.Connection.$j.LastChangeDate" "1" "$UCI_GET xmpp.@Connection[$index].LastChangeDate" ""  "xsd:dateTime"
+        common_execute_method_param  "$DMROOT.XMPP.Connection.$j.ServerConnectAlgorithm" "1" "$UCI_GET xmpp.@Connection[$index].ServerConnectAlgorithm" "xmpp_connection_set_value xmpp.@Connection[$index].ServerConnectAlgorithm" "xsd:string"
+        common_execute_method_param  "$DMROOT.XMPP.Connection.$j.KeepAliveInterval" "1" "$UCI_GET xmpp.@Connection[$index].KeepAliveInterval" "xmpp_connection_set_value xmpp.@Connection[$index].KeepAliveInterval" "xsd:long"
+        common_execute_method_param  "$DMROOT.XMPP.Connection.$j.ServerConnectAttempts" "1" "$UCI_GET xmpp.@Connection[$index].ServerConnectAttempts" "xmpp_connection_set_value xmpp.@Connection[$index].ServerConnectAttempts" "xsd:unsignedInt"
+        common_execute_method_param  "$DMROOT.XMPP.Connection.$j.ServerRetryInitialInterval" "1" "$UCI_GET xmpp.@Connection[$index].ServerRetryInitialInterval" "xmpp_connection_set_value xmpp.@Connection[$index].ServerRetryInitialInterval" "xsd:unsignedInt"
+        common_execute_method_param  "$DMROOT.XMPP.Connection.$j.ServerRetryIntervalMultiplier" "1" "$UCI_GET xmpp.@Connection[$index].ServerRetryIntervalMultiplier" "xmpp_connection_set_value xmpp.@Connection[$index].ServerRetryIntervalMultiplier" "xsd:unsignedInt"
+        common_execute_method_param  "$DMROOT.XMPP.Connection.$j.ServerRetryMaxInterval" "1" "$UCI_GET xmpp.@Connection[$index].ServerRetryMaxInterval" "xmpp_connection_set_value xmpp.@Connection[$index].ServerRetryMaxInterval" "xsd:unsignedInt"
+        common_execute_method_param  "$DMROOT.XMPP.Connection.$j.UseTLS" "1" "$UCI_GET xmpp.@Connection[$index].UseTLS" "xmpp_connection_set_value xmpp.@Connection[$index].UseTLS" "xsd:boolean"
+	common_execute_method_param  "$DMROOT.XMPP.Connection.$j.TLSEstablished" "0" "$UCI_GET xmpp.@Connection[$index].TLSEstablished" ""  "xsd:boolean"
+        common_execute_method_param  "$DMROOT.XMPP.Connection.$j.ServerNumberOfEntries" "0" "$UCI_GET xmpp.@Connection[$index].ServerNumberOfEntries"  ""  "xsd:unsignedInt"
+        #common_execute_method_obj "$DMROOT.XMPP.Connection.$j.Server." "0"
+        common_execute_method_obj  "$DMROOT.XMPP.Connection.$j.Server." "1" "add_server $j" "del_server $j" "XMPP_Connection_Server_browse_instances $1 $j"
+        common_execute_method_obj "$DMROOT.XMPP.Connection.$j.Stats." "0"
+        common_execute_method_param  "$DMROOT.XMPP.Connection.$j.Stats.ReceivedMessages" "0" "$UCI_GET xmpp.@Stats[$index].ReceivedMessages"  ""  "xsd:unsignedInt"
+        common_execute_method_param  "$DMROOT.XMPP.Connection.$j.Stats.TransmittedMessages" "0" "$UCI_GET xmpp.@Stats[$index].TransmittedMessages"  ""  "xsd:unsignedInt"
+        common_execute_method_param  "$DMROOT.XMPP.Connection.$j.Stats.ReceivedErrorMessages" "0" "$UCI_GET xmpp.@Stats[$index].ReceivedErrorMessages"  ""  "xsd:unsignedInt"
+        common_execute_method_param  "$DMROOT.XMPP.Connection.$j.Stats.TransmittedErrorMessages" "0" "$UCI_GET xmpp.@Stats[$index].TransmittedErrorMessages"  ""  "xsd:unsignedInt"
+    }
+    return $E_INVALID_PARAMETER_NAME;
+}
+
+add_connection(){
+    
+    local total_connection=`$UCI_GET xmpp.local.ConnectionNumberOfEntries`
+    #get the index of the new connection
+    local new_connection_idx=$total_connection
+    $UCI_ADD xmpp Connection > /dev/null
+    $UCI_SET xmpp.@Connection[$new_connection_idx].Enable='0'
+    $UCI_SET xmpp.@Connection[$new_connection_idx].Status='Unknown'
+    $UCI_SET xmpp.@Connection[$new_connection_idx].KeepAliveInterval='300'
+    $UCI_SET xmpp.@Connection[$new_connection_idx].LastChangeDate=`date '+%Y-%m-%dT%H:%M:%SZ'`
+    $UCI_SET xmpp.@Connection[$new_connection_idx].ServerConnectAlgorithm="DNS-SRV"
+    $UCI_SET xmpp.@Connection[$new_connection_idx].ServerConnectAttempts='3'
+    $UCI_SET xmpp.@Connection[$new_connection_idx].ServerRetryIntervalMultiplier='2000'
+    $UCI_SET xmpp.@Connection[$new_connection_idx].ServerRetryInitialInterval='60'
+    $UCI_SET xmpp.@Connection[$new_connection_idx].ServerRetryMaxInterval='30720'
+    $UCI_SET xmpp.@Connection[$new_connection_idx].UseTLS='0'
+    $UCI_SET xmpp.@Connection[$new_connection_idx].TLSEstablished='0'
+    $UCI_SET xmpp.@Connection[$new_connection_idx].ServerNumberOfEntries='0'
+    
+    $UCI_ADD xmpp Stats  > /dev/null
+    $UCI_SET xmpp.@Stats[$new_connection_idx].ReceivedMessages='0'
+    $UCI_SET xmpp.@Stats[$new_connection_idx].TransmittedMessages='0'
+    $UCI_SET xmpp.@Stats[$new_connection_idx].ReceivedErrorMessages='0'
+    $UCI_SET xmpp.@Stats[$new_connection_idx].TransmittedErrorMessages='0'
+
+    total_connection=$(($total_connection+1))    
+    $UCI_SET xmpp.local.ConnectionNumberOfEntries=$total_connection
+    echo $total_connection
+}
+
+del_connection(){
+    local con_idx=`echo $1 | sed 's/^.*Connection.//g' | sed 's/\.//g'`
+    local total_connection=`$UCI_GET xmpp.local.ConnectionNumberOfEntries`
+    local uci_con_idx
+    local i
+    
+    if [ -z "$con_idx" ]; then
+        for i in $(seq $total_connection -1 1); do
+            uci_con_idx=$(($i-1))
+            del_server $i
+            $UCI_DELETE xmpp.@Connection[$uci_con_idx]
+            $UCI_DELETE xmpp.@Stats[$uci_con_idx]
+            total_connection=$(($total_connection-1))
+        done
+    else
+        uci_con_idx=$(($con_idx-1))
+        del_server $con_idx
+        $UCI_DELETE xmpp.@Connection[$uci_con_idx]
+        $UCI_DELETE xmpp.@Stats[$uci_con_idx]
+        total_connection=$(($total_connection-1))
+    fi
+    $UCI_SET xmpp.local.ConnectionNumberOfEntries=$total_connection
+    $UCI_COMMIT
+    return 0
+}
+
+XMPP_Connection_Server_browse_instances(){
+    local name="$1"
+    local con_idx="$2"
+    local uci_con_idx=$(($con_idx-1))
+    
+        
+    total_count=`$UCI_GET xmpp.@Connection[$uci_con_idx].ServerNumberOfEntries`
+    
+    for i in $(seq 1 $total_count)
+    do
+        sub_entry_xmpp_connection_server   "$name" "$con_idx" "$i"
+    done
+    
+    return 0
+}
+
+sub_entry_xmpp_connection_server(){
+    local name="$1"
+    local i="$2"
+    local j="$3"
+    local uci_ser_idx_base=0
+    local uci_con_idx=$((i-1))
+    local uci_ser_idx=$((j-1))
+    local idx
+    
+    
+    for idx in $(seq 0 $((uci_con_idx-1)) ); do
+        local ser_cnt=`$UCI_GET xmpp.@Connection[$idx].ServerNumberOfEntries`
+        uci_ser_idx_base=$(($uci_ser_idx_base+$ser_cnt))        
+    done
+    uci_ser_idx=$(($uci_ser_idx_base+$uci_ser_idx))
+  
+    case_param "$1" belongto "$DMROOT.XMPP.Connection.$i.Server.$j" && {
+        common_execute_method_obj "$DMROOT.XMPP.Connection.$i.Server.$j." "0" "" "del_server $i $j"
+        common_execute_method_param  "$DMROOT.XMPP.Connection.$i.Server.$j.Enable" "1" "$UCI_GET xmpp.@server[$uci_ser_idx].Enable" "xmpp_connection_set_value xmpp.@server[$uci_ser_idx].Enable" "xsd:boolean" 
+        common_execute_method_param  "$DMROOT.XMPP.Connection.$i.Server.$j.Alias" "1" "$UCI_GET xmpp.@server[$uci_ser_idx].Alias" "xmpp_connection_set_value xmpp.@server[$uci_ser_idx].Alias" "xsd:string" 
+        common_execute_method_param  "$DMROOT.XMPP.Connection.$i.Server.$j.Priority" "1" "$UCI_GET xmpp.@server[$uci_ser_idx].Priority" "xmpp_connection_set_value xmpp.@server[$uci_ser_idx].Priority" "xsd:unsignedInt" 
+        common_execute_method_param  "$DMROOT.XMPP.Connection.$i.Server.$j.Weight" "1" "$UCI_GET xmpp.@server[$uci_ser_idx].Weight" "xmpp_connection_set_value xmpp.@server[$uci_ser_idx].Weight" "xsd:long" 
+        common_execute_method_param  "$DMROOT.XMPP.Connection.$i.Server.$j.ServerAddress" "1" "$UCI_GET xmpp.@server[$uci_ser_idx].ServerAddress" "xmpp_connection_set_value xmpp.@server[$uci_ser_idx].ServerAddress" "xsd:string" 
+        common_execute_method_param  "$DMROOT.XMPP.Connection.$i.Server.$j.Port" "1" "$UCI_GET xmpp.@server[$uci_ser_idx].Port" "xmpp_connection_set_value xmpp.@server[$uci_ser_idx].Port" "xsd:unsignedInt" 
+    }
+    
+    return $E_INVALID_PARAMETER_NAME;
+}
+
+get_uci_base_server_idx(){
+    local con_idx=$1
+    local uci_con_idx=$(($con_idx-1))
+    local total_server=0
+    local uci_base_server_idx=0
+    local i
+    
+    for i in $(seq 0 $(($uci_con_idx-1)) ) ; do
+        total_server=`$UCI_GET xmpp.@Connection[$i].ServerNumberOfEntries`
+        uci_base_server_idx=$(($uci_base_server_idx+$total_server))
+    done
+    echo  "$uci_base_server_idx"
+}
+
+get_uci_last_server_idx(){
+    local con_idx=$1
+    local server_idx=$2
+    local uci_con_idx=$(($con_idx-1))
+    local uci_base_server_idx=0
+    local uci_last_server_idx=0
+    
+    uci_base_server_idx=$(get_uci_base_server_idx $con_idx $server_idx)
+    total_server=`$UCI_GET xmpp.@Connection[$uci_con_idx].ServerNumberOfEntries`
+    uci_last_server_idx=$(($uci_base_server_idx+$total_server-1))
+    echo "$uci_last_server_idx"
+}
+
+add_server(){
+    local con_idx=$1
+    local uci_con_idx=$(($con_idx-1))
+    local total_server=`$UCI_GET xmpp.@Connection[$uci_con_idx].ServerNumberOfEntries`
+    local uci_new_server_idx=0
+    local total_connection=`$UCI_GET xmpp.local.ConnectionNumberOfEntries`
+    local data
+    local i
+
+    #get the index of the new server
+    uci_new_server_idx=$(($(get_uci_last_server_idx $con_idx $server_idx)+1))
+    #echo "the new server index is $uci_new_server_idx" > /dev/console
+    $UCI_ADD xmpp server > /dev/null
+    total_server=$(($total_server+1))
+    $UCI_SET xmpp.@Connection[$uci_con_idx].ServerNumberOfEntries=$total_server    
+    
+    
+    #should shift the server data to correct position
+    total_server=0
+    for i in $(seq 0 $(($total_connection-1)) ); do
+        data=`$UCI_GET xmpp.@Connection[$i].ServerNumberOfEntries`
+        total_server=$(($total_server +$data))
+    done
+    #echo "total_server=$total_server" > /dev/console
+    
+    for i in $(seq $(($total_server-1)) -1 $uci_new_server_idx); do
+        #echo "JKB::: shift index = $i" > /dev/console
+        data=`$UCI_GET xmpp.@server[$(($i-1))].Enable`
+        $UCI_SET xmpp.@server[$i].Enable="$data"
+        
+        data=`$UCI_GET xmpp.@server[$(($i-1))].Alias`
+        $UCI_SET xmpp.@server[$i].Alias="$data"
+        
+        data=`$UCI_GET xmpp.@server[$(($i-1))].Priority`
+        $UCI_SET xmpp.@server[$i].Priority="$data"
+        
+        data=`$UCI_GET xmpp.@server[$(($i-1))].Weight`
+        $UCI_SET xmpp.@server[$i].Weight="$data"
+        
+        data=`$UCI_GET xmpp.@server[$(($i-1))].ServerAddress`
+        $UCI_SET xmpp.@server[$i].ServerAddress="$data"
+        
+        data=`$UCI_GET xmpp.@server[$(($i-1))].Port`
+        $UCI_SET xmpp.@server[$i].Port="$data"
+    done
+    
+    $UCI_SET xmpp.@server[$uci_new_server_idx].Enable="0"
+    $UCI_SET xmpp.@server[$uci_new_server_idx].Alias=""
+    $UCI_SET xmpp.@server[$uci_new_server_idx].Priority="0"
+    $UCI_SET xmpp.@server[$uci_new_server_idx].Weight="0"
+    $UCI_SET xmpp.@server[$uci_new_server_idx].ServerAddress=""
+    $UCI_SET xmpp.@server[$uci_new_server_idx].Port="5222"
+    
+    $UCI_COMMIT
+    total_server=`$UCI_GET xmpp.@Connection[$uci_con_idx].ServerNumberOfEntries`
+    echo $total_server 
+    #return 0
+}
+
+del_server(){
+    local con_idx=$1
+    local uci_con_idx=$(($con_idx-1))
+    local total_server=`$UCI_GET xmpp.@Connection[$uci_con_idx].ServerNumberOfEntries`
+    local server_idx=`echo $2 | sed 's/^.*Server.//g' | sed 's/\.//g'`
+    local uci_base_server_idx= 0
+    local uci_last_server_idx=0
+    uci_base_server_idx=$(get_uci_base_server_idx $con_idx $server_idx)
+    uci_last_server_idx=$(get_uci_last_server_idx $con_idx $server_idx)
+    if [ -z "$server_idx" ]; then
+        for i in $(seq $uci_last_server_idx -1 $uci_base_server_idx); do
+            $UCI_DELETE xmpp.@server[$i]
+            total_server=$(($total_server-1))
+        done
+    else
+        i=$(($uci_base_server_idx+$server_idx-1))
+        $UCI_DELETE xmpp.@server[$i]
+        total_server=$(($total_server-1))
+    fi
+    $UCI_SET xmpp.@Connection[$uci_con_idx].ServerNumberOfEntries=$total_server
+    $UCI_COMMIT
+    return 0
+}
+
+xmpp_connection_set_value() {
+	local cfg="$1"
+	local val="$2"
+	$UCI_SET $cfg="$val"
+	return 0
+}
+
+xmpp_connection_set_envalue(){
+    	local cfg="$1"
+	local val=`echo $2 | base64`
+	$UCI_SET $cfg="$val"
+	return 0
+}
+
+xmpp_connection_get_envalue(){
+    local cfg="$1"
+    local val=`$UCI_GET $1 | base64 -d`
+    echo $val
+}
+
+xmpp_connection_get_JabberID(){
+    local cfg="$1"
+    local un=`xmpp_connection_get_envalue $cfg.Username`
+    local dm=`$UCI_GET $cfg.Domain`
+    local res=`$UCI_GET $cfg.Resource`
+    echo $un'@'$dm'/'$res
+}

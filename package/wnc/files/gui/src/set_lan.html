@@ -1,0 +1,2445 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <title>LAN</title>
+    <meta http-equiv="expires" content="0">
+    <meta http-equiv="cache-control" content="no-cache">
+    <meta http-equiv="pragma" content="no-cache">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<!--css-->
+    <link rel="stylesheet" href="./css/bootstrap.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/style.min.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/app.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+    <link rel="stylesheet" href="./css/pages.css?version=<!--#exec cmd=". /sbin/get_version.sh"-->">
+	<!--jquery-->
+	<script src="js/jquery-3.6.0.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<!--source code-->
+    <script type="text/javascript" src="./assets/respond.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <script type="text/javascript" src="./assets/common.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    
+    <script language="javascript" type="text/javascript" src="./assets/custom.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<!--fix IE browser issue-->
+	<script src="js/polyfill.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <!--add language library part for html -->
+    <script src="js/vue.min.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <script src="js/vue-i18n.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+    <!--change the language for the layout-->
+	<script src="js/const_languages.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script src="js/gui_common_api.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script src="js/dynamic_change_languages.js?version=<!--#exec cmd=". /sbin/get_version.sh"-->"></script>
+	<script>
+		var database ;
+		var ip_dhcpstart,ip_dhcpend,ip_max_count,init_startip,startip_max_count;
+		var id_table = [
+			"id_startip_3","id_dhcp_num","id_dhcp_lease","id_dns00","id_dns01","id_dns02","id_dns03","id_dns10",
+			"id_dns11","id_dns12","id_dns13","id_dns20","id_dns21","id_dns22","id_dns23","id_wan_wins_0",
+			"id_wan_wins_1","id_wan_wins_2","id_wan_wins_3","id_dhcp_res_main_btn"
+		];
+		
+		function add_check_class(e) {
+			if($(e).parent('span').hasClass('checked')){
+				$(e).parent('span').removeClass('checked');
+			}
+			else{
+				$(e).parent('span').addClass('checked');
+			}
+		}
+		
+		function get_following_ip_range_success(resp, status, xhr) {
+			//get reply data
+			var start_ip = resp.Information.start_ip;
+			var end_ip = resp.Information.end_ip;
+			
+			console.log("get_following_ip_range_success start_ip = " + start_ip);
+			console.log("get_following_ip_range_success end_ip = " + end_ip);
+			
+			//split ip to array
+			var start_ip_arr=start_ip.split('.');
+			var end_ip_arr=end_ip.split('.');
+			
+			//get current dut lan ip
+			var dut_lan_ip = update_page_content("id_ip_0","get")+"."+update_page_content("id_ip_1","get")+"."+update_page_content("id_ip_2","get")+"."+update_page_content("id_ip_3","get");
+			
+			//create ip bucket
+			var ip_range_array = [];
+			var ip_range_group_array = [];
+			for(var i = parseInt(start_ip_arr[3]); i<=parseInt(end_ip_arr[3]); i++){
+				var tmp_ip_str = start_ip_arr[0]+"."+start_ip_arr[1]+"."+start_ip_arr[2]+"."+i;
+				ip_range_array.push(tmp_ip_str);
+				ip_range_group_array.push(0);
+			}
+			
+			//assign the bucket with group number
+			var ip_bucket_count = parseInt(end_ip_arr[3])-parseInt(start_ip_arr[3])+1;
+			var group_number = 1;
+			var current_bucket_count = 0;
+
+			console.log("ip_bucket_count = " + ip_bucket_count);
+			for(var j=0; j<ip_bucket_count; j++){
+				if(ip_range_array[j]==dut_lan_ip){
+					console.log("the dut ip is in the dhcp range j = "+j);
+					ip_range_group_array[j]=-1;
+					group_number++;
+				}
+				else{
+					ip_range_group_array[j]=group_number;
+					current_bucket_count++;
+				}
+			}
+			
+			//get the group count
+			var group_table = new Set();
+			$.each(ip_range_group_array,function(index, entry) {
+				group_table.add(entry);
+			});
+			group_table.delete(-1);//overlap with Lan's IP flag
+			group_table.delete(0); //useless ip for the range
+			
+			//get the range data
+			var ip_range_array_group1 = [];
+			var ip_range_array_group2 = [];
+			console.log("group_table.size = " + group_table.size);
+			if(group_table.size == 1){
+				group_table.forEach(function display(value1,value2,set)
+				{  
+					for(var j=0; j<ip_bucket_count; j++){
+						if(ip_range_group_array[j] == value2)
+							ip_range_array_group1.push(ip_range_array[j]);
+					}
+				});				
+			}
+			else if(group_table.size == 2){
+				group_table.forEach(function display(value1,value2,set)
+				{  
+					if(value2 == 1){
+						for(var j=0; j<ip_bucket_count; j++){
+							if(ip_range_group_array[j] == value2)
+								ip_range_array_group1.push(ip_range_array[j]);
+						}
+					}
+					else if(value2 ==2){
+						for(var j=0; j<ip_bucket_count; j++){
+							if(ip_range_group_array[j] == value2)
+								ip_range_array_group2.push(ip_range_array[j]);
+						}
+					}
+					else{
+					}
+				});
+			}
+			else{
+			}
+			
+			//update the data(start ip/ip range/max count)on html
+			var target_count;
+			var target_ip_range;
+			var target_ip_range_count = 0;
+			if(typeof ip_range_array_group2[0] === 'undefined'){
+				target_count = ip_range_array_group1.length;
+				target_ip_range = ip_range_array_group1[0] + " to " + ip_range_array_group1[ip_range_array_group1.length-1];
+				ip_dhcpstart = ip_range_array_group1[0];
+				ip_dhcpend = ip_range_array_group1[ip_range_array_group1.length-1];
+				target_ip_range_count = 1;
+				
+			}
+			else{
+				target_count = ip_range_array_group1.length+ip_range_array_group2.length;
+				target_ip_range = ip_range_array_group1[0] + " to " + ip_range_array_group1[ip_range_array_group1.length-1];
+				target_ip_range = target_ip_range+", "+ip_range_array_group2[0] + " to " + ip_range_array_group2[ip_range_array_group2.length-1];
+				ip_dhcpstart = ip_range_array_group1[0];
+				ip_dhcpend = ip_range_array_group2[ip_range_array_group2.length-1];
+				target_ip_range_count = 2;
+			}
+			ip_dhcpstart = parseInt(ip_dhcpstart.split('.')[3]);
+			ip_dhcpend = parseInt(ip_dhcpend.split('.')[3]);
+			ip_max_count = parseInt(target_count);
+			startip_max_count =  parseInt(target_count);
+			update_page_content("DymRange","set",target_ip_range);
+			update_page_content("id_dhcp_num","set",target_count);
+			update_page_content("id_hidden_dhcp_num","set",target_count);
+			
+			if(target_ip_range_count == 1){
+				update_page_content("id_hidden_start_ip1","set",ip_range_array_group1[0]);
+				update_page_content("id_hidden_start_ip1_count","set",ip_range_array_group1.length);
+				update_page_content("id_hidden_start_ip2","set","0");
+				update_page_content("id_hidden_start_ip2_count","set","0");
+			}
+			else{
+				update_page_content("id_hidden_start_ip1","set",ip_range_array_group1[0]);
+				update_page_content("id_hidden_start_ip1_count","set",ip_range_array_group1.length);
+				update_page_content("id_hidden_start_ip2","set",ip_range_array_group2[0]);
+				update_page_content("id_hidden_start_ip2_count","set",ip_range_array_group2.length);
+			}
+			
+			//if start ip is equal to dut ip, start ip plus 1
+			if((start_ip.split('.')[3]) == update_page_content("id_ip_3","get") ){
+				update_page_content("id_startip_3","set",(parseInt(start_ip.split('.')[3])+1));
+				init_startip = parseInt(start_ip.split('.')[3])+1;
+			}
+			else{
+				update_page_content("id_startip_3","set",start_ip.split('.')[3]);
+				init_startip = parseInt(start_ip.split('.')[3]);
+			}
+		}
+		
+		function update_constrain_following_count_success(resp, status, xhr) {
+			//get reply data
+			var start_ip = resp.Information.start_ip;
+			var end_ip = resp.Information.end_ip;
+			
+			console.log("update_constrain_following_count_success start_ip = " + start_ip);
+			console.log("update_constrain_following_count_success end_ip = " + end_ip);
+			
+			//split ip to array
+			var start_ip_arr=start_ip.split('.');
+			var end_ip_arr=end_ip.split('.');
+			
+			//get current dut lan ip
+			var dut_lan_ip = update_page_content("id_ip_0","get")+"."+update_page_content("id_ip_1","get")+"."+update_page_content("id_ip_2","get")+"."+update_page_content("id_ip_3","get");
+			
+			//create ip bucket
+			var ip_range_array = [];
+			var ip_range_group_array = [];
+			for(var i = parseInt(start_ip_arr[3]); i<=parseInt(end_ip_arr[3]); i++){
+				var tmp_ip_str = start_ip_arr[0]+"."+start_ip_arr[1]+"."+start_ip_arr[2]+"."+i;
+				ip_range_array.push(tmp_ip_str);
+				ip_range_group_array.push(0);
+			}
+			
+			//assign the bucket with group number
+			var ip_bucket_count = parseInt(end_ip_arr[3])-parseInt(start_ip_arr[3])+1;
+			var group_number = 1;
+			var current_bucket_count = 0;
+
+			console.log("ip_bucket_count = " + ip_bucket_count);
+			for(var j=0; j<ip_bucket_count; j++){
+				if(ip_range_array[j]==dut_lan_ip){
+					console.log("the dut ip is in the dhcp range j = "+j);
+					ip_range_group_array[j]=-1;
+					group_number++;
+				}
+				else{
+					ip_range_group_array[j]=group_number;
+					current_bucket_count++;
+				}
+			}
+			
+			//get the group count
+			var group_table = new Set();
+			$.each(ip_range_group_array,function(index, entry) {
+				group_table.add(entry);
+			});
+			group_table.delete(-1);//overlap with Lan's IP flag
+			group_table.delete(0); //useless ip for the range
+			
+			//get the range data
+			var ip_range_array_group1 = [];
+			var ip_range_array_group2 = [];
+			console.log("group_table.size = " + group_table.size);
+			if(group_table.size == 1){
+				group_table.forEach(function display(value1,value2,set)
+				{  
+					for(var j=0; j<ip_bucket_count; j++){
+						if(ip_range_group_array[j] == value2)
+							ip_range_array_group1.push(ip_range_array[j]);
+					}
+				});				
+			}
+			else if(group_table.size == 2){
+				group_table.forEach(function display(value1,value2,set)
+				{  
+					if(value2 == 1){
+						for(var j=0; j<ip_bucket_count; j++){
+							if(ip_range_group_array[j] == value2)
+								ip_range_array_group1.push(ip_range_array[j]);
+						}
+					}
+					else if(value2 ==2){
+						for(var j=0; j<ip_bucket_count; j++){
+							if(ip_range_group_array[j] == value2)
+								ip_range_array_group2.push(ip_range_array[j]);
+						}
+					}
+					else{
+					}
+				});
+			}
+			else{
+			}
+			
+			//update the data(start ip/ip range/max count)on html
+			var target_count;
+			var target_ip_range;
+			var target_ip_range_count = 0;
+			if(typeof ip_range_array_group2[0] === 'undefined'){
+				target_count = ip_range_array_group1.length;
+				target_ip_range = ip_range_array_group1[0] + " to " + ip_range_array_group1[ip_range_array_group1.length-1];
+				target_ip_range_count = 1;
+			}
+			else{
+				target_count = ip_range_array_group1.length+ip_range_array_group2.length;
+				target_ip_range = ip_range_array_group1[0] + " to " + ip_range_array_group1[ip_range_array_group1.length-1];
+				target_ip_range = target_ip_range+", "+ip_range_array_group2[0] + " to " + ip_range_array_group2[ip_range_array_group2.length-1];
+				target_ip_range_count = 2;
+			}
+			ip_max_count = parseInt(target_count);
+			startip_max_count = parseInt(target_count);
+			
+			update_page_content("DymRange","set",target_ip_range);
+			//update_page_content("id_dhcp_num","set",target_count);
+			//update_page_content("id_hidden_dhcp_num","set",target_count);
+			
+			if(target_ip_range_count == 1){
+				update_page_content("id_hidden_start_ip1","set",ip_range_array_group1[0]);
+				update_page_content("id_hidden_start_ip1_count","set",ip_range_array_group1.length);
+				update_page_content("id_hidden_start_ip2","set","0");
+				update_page_content("id_hidden_start_ip2_count","set","0");
+			}
+			else{
+				update_page_content("id_hidden_start_ip1","set",ip_range_array_group1[0]);
+				update_page_content("id_hidden_start_ip1_count","set",ip_range_array_group1.length);
+				update_page_content("id_hidden_start_ip2","set",ip_range_array_group2[0]);
+				update_page_content("id_hidden_start_ip2_count","set",ip_range_array_group2.length);
+			}
+			
+			//if start ip is equal to dut ip, start ip plus 1
+			if((start_ip.split('.')[3]) == update_page_content("id_ip_3","get") ){
+				update_page_content("id_startip_3","set",(parseInt(start_ip.split('.')[3])+1));
+				init_startip = parseInt(start_ip.split('.')[3])+1;
+			}
+			else{
+				update_page_content("id_startip_3","set",start_ip.split('.')[3]);
+				init_startip = parseInt(start_ip.split('.')[3]);
+			}
+			//$('#language_setting').data('serialize',$('#language_setting').serialize());
+		}
+		
+		function get_following_count_success(resp, status, xhr) {
+			//get reply data
+			var start_ip = resp.Information.start_ip;
+			var end_ip = resp.Information.end_ip;
+			
+			console.log("get_following_count_success start_ip = " + start_ip);
+			console.log("get_following_count_success end_ip = " + end_ip);
+			
+			//split ip to array
+			var start_ip_arr=start_ip.split('.');
+			var end_ip_arr=end_ip.split('.');
+			
+			//get current dut lan ip
+			var dut_lan_ip = update_page_content("id_ip_0","get")+"."+update_page_content("id_ip_1","get")+"."+update_page_content("id_ip_2","get")+"."+update_page_content("id_ip_3","get");
+			
+			//create ip bucket
+			var ip_range_array = [];
+			var ip_range_group_array = [];
+			for(var i = parseInt(start_ip_arr[3]); i<=parseInt(end_ip_arr[3]); i++){
+				var tmp_ip_str = start_ip_arr[0]+"."+start_ip_arr[1]+"."+start_ip_arr[2]+"."+i;
+				ip_range_array.push(tmp_ip_str);
+				ip_range_group_array.push(0);
+			}
+			
+			//assign the bucket with group number
+			var ip_bucket_count = parseInt(end_ip_arr[3])-parseInt(start_ip_arr[3])+1;
+			var group_number = 1;
+			var current_bucket_count = 0;
+
+			console.log("ip_bucket_count = " + ip_bucket_count);
+			for(var j=0; j<ip_bucket_count; j++){
+				if(ip_range_array[j]==dut_lan_ip){
+					console.log("the dut ip is in the dhcp range j = "+j);
+					ip_range_group_array[j]=-1;
+					group_number++;
+				}
+				else{
+					ip_range_group_array[j]=group_number;
+					current_bucket_count++;
+				}
+			}
+			
+			//get the group count
+			var group_table = new Set();
+			$.each(ip_range_group_array,function(index, entry) {
+				group_table.add(entry);
+			});
+			group_table.delete(-1);//overlap with Lan's IP flag
+			group_table.delete(0); //useless ip for the range
+			
+			//get the range data
+			var ip_range_array_group1 = [];
+			var ip_range_array_group2 = [];
+			console.log("group_table.size = " + group_table.size);
+			if(group_table.size == 1){
+				group_table.forEach(function display(value1,value2,set)
+				{  
+					for(var j=0; j<ip_bucket_count; j++){
+						if(ip_range_group_array[j] == value2)
+							ip_range_array_group1.push(ip_range_array[j]);
+					}
+				});				
+			}
+			else if(group_table.size == 2){
+				group_table.forEach(function display(value1,value2,set)
+				{  
+					if(value2 == 1){
+						for(var j=0; j<ip_bucket_count; j++){
+							if(ip_range_group_array[j] == value2)
+								ip_range_array_group1.push(ip_range_array[j]);
+						}
+					}
+					else if(value2 ==2){
+						for(var j=0; j<ip_bucket_count; j++){
+							if(ip_range_group_array[j] == value2)
+								ip_range_array_group2.push(ip_range_array[j]);
+						}
+					}
+					else{
+					}
+				});
+			}
+			else{
+			}
+			
+			//update the data(start ip/ip range/max count)on html
+			var target_count;
+			var target_ip_range;
+			var target_ip_range_count = 0;
+			if(typeof ip_range_array_group2[0] === 'undefined'){
+				target_count = ip_range_array_group1.length;
+				target_ip_range = ip_range_array_group1[0] + " to " + ip_range_array_group1[ip_range_array_group1.length-1];
+				target_ip_range_count = 1;
+			}
+			else{
+				target_count = ip_range_array_group1.length+ip_range_array_group2.length;
+				target_ip_range = ip_range_array_group1[0] + " to " + ip_range_array_group1[ip_range_array_group1.length-1];
+				target_ip_range = target_ip_range+", "+ip_range_array_group2[0] + " to " + ip_range_array_group2[ip_range_array_group2.length-1];
+				target_ip_range_count = 2;
+			}
+			ip_max_count = parseInt(target_count);
+			startip_max_count = parseInt(target_count);
+			
+			update_page_content("DymRange","set",target_ip_range);
+			update_page_content("id_dhcp_num","set",target_count);
+			update_page_content("id_hidden_dhcp_num","set",target_count);
+			
+			if(target_ip_range_count == 1){
+				update_page_content("id_hidden_start_ip1","set",ip_range_array_group1[0]);
+				update_page_content("id_hidden_start_ip1_count","set",ip_range_array_group1.length);
+				update_page_content("id_hidden_start_ip2","set","0");
+				update_page_content("id_hidden_start_ip2_count","set","0");
+			}
+			else{
+				update_page_content("id_hidden_start_ip1","set",ip_range_array_group1[0]);
+				update_page_content("id_hidden_start_ip1_count","set",ip_range_array_group1.length);
+				update_page_content("id_hidden_start_ip2","set",ip_range_array_group2[0]);
+				update_page_content("id_hidden_start_ip2_count","set",ip_range_array_group2.length);
+			}
+			
+			//if start ip is equal to dut ip, start ip plus 1
+			if((start_ip.split('.')[3]) == update_page_content("id_ip_3","get") ){
+				update_page_content("id_startip_3","set",(parseInt(start_ip.split('.')[3])+1));
+				init_startip = parseInt(start_ip.split('.')[3])+1;
+			}
+			else{
+				update_page_content("id_startip_3","set",start_ip.split('.')[3]);
+				init_startip = parseInt(start_ip.split('.')[3]);
+			}
+		}
+		
+		function get_following_range_success(resp, status, xhr) {
+			//get reply data
+			var start_ip = resp.Information.start_ip;
+			var end_ip = resp.Information.end_ip;
+			
+			console.log("get_following_range_success start_ip = " + start_ip);
+			console.log("get_following_range_success end_ip = " + end_ip);
+			
+			//split ip to array
+			var start_ip_arr=start_ip.split('.');
+			var end_ip_arr=end_ip.split('.');
+			
+			//get current dut lan ip
+			var dut_lan_ip = update_page_content("id_ip_0","get")+"."+update_page_content("id_ip_1","get")+"."+update_page_content("id_ip_2","get")+"."+update_page_content("id_ip_3","get");
+			
+			//create ip bucket
+			var ip_range_array = [];
+			var ip_range_group_array = [];
+			for(var i = parseInt(start_ip_arr[3]); i<=parseInt(end_ip_arr[3]); i++){
+				var tmp_ip_str = start_ip_arr[0]+"."+start_ip_arr[1]+"."+start_ip_arr[2]+"."+i;
+				ip_range_array.push(tmp_ip_str);
+				ip_range_group_array.push(0);
+			}
+			
+			//console.log("ip_range_array = " + ip_range_array);
+			
+			//assign the bucket with group number
+			var ip_bucket_count = parseInt(end_ip_arr[3])-parseInt(start_ip_arr[3])+1;
+			var gui_target_count = parseInt(update_page_content("id_dhcp_num","get"));
+			var group_number = 1;
+			var current_bucket_count = 0;
+			
+			console.log("ip_bucket_count = "+ip_bucket_count);
+			console.log("gui_target_count = "+ip_bucket_count);
+			
+			console.log("ip_bucket_count = " + ip_bucket_count);
+			for(var j=0; j<ip_bucket_count; j++){
+				if(current_bucket_count  >= gui_target_count){
+					break;
+				}
+				else if(ip_range_array[j]==dut_lan_ip){
+					console.log("the dut ip is in the dhcp range j = "+j);
+					ip_range_group_array[j]=-1;
+					group_number++;
+				}
+				else{
+					ip_range_group_array[j]=group_number;
+					current_bucket_count++;
+				}
+			}
+			
+			//get the group count
+			var group_table = new Set();
+			$.each(ip_range_group_array,function(index, entry) {
+				group_table.add(entry);
+			});
+			group_table.delete(-1);//overlap with Lan's IP flag
+			group_table.delete(0); //useless ip for the range
+			
+			//get the range data
+			var ip_range_array_group1 = [];
+			var ip_range_array_group2 = [];
+			console.log("group_table.size = " + group_table.size);
+			if(group_table.size == 1){
+				group_table.forEach(function display(value1,value2,set)
+				{  
+					for(var j=0; j<ip_bucket_count; j++){
+						if(ip_range_group_array[j] == value2)
+							ip_range_array_group1.push(ip_range_array[j]);
+					}
+				});				
+			}
+			else if(group_table.size == 2){
+				group_table.forEach(function display(value1,value2,set)
+				{  
+					if(value2 == 1){
+						for(var j=0; j<ip_bucket_count; j++){
+							if(ip_range_group_array[j] == value2)
+								ip_range_array_group1.push(ip_range_array[j]);
+						}
+					}
+					else if(value2 ==2){
+						for(var j=0; j<ip_bucket_count; j++){
+							if(ip_range_group_array[j] == value2)
+								ip_range_array_group2.push(ip_range_array[j]);
+						}
+					}
+					else{
+					}
+				});
+			}
+			else{
+			}
+			
+			//update the data(start ip/ip range/max count)on html
+			var target_count;
+			var target_ip_range;
+			var target_ip_range_count = 0;
+			if(typeof ip_range_array_group2[0] === 'undefined'){
+				target_count = ip_range_array_group1.length;
+				target_ip_range = ip_range_array_group1[0] + " to " + ip_range_array_group1[ip_range_array_group1.length-1];
+				target_ip_range_count = 1;
+			}
+			else{
+				target_count = ip_range_array_group1.length+ip_range_array_group2.length;
+				target_ip_range = ip_range_array_group1[0] + " to " + ip_range_array_group1[ip_range_array_group1.length-1];
+				target_ip_range = target_ip_range+", "+ip_range_array_group2[0] + " to " + ip_range_array_group2[ip_range_array_group2.length-1];
+				target_ip_range_count = 2;
+			}
+			update_page_content("DymRange","set",target_ip_range);
+			console.log("target_count is "+target_count);
+			//update_page_content("id_dhcp_num","set",target_count);
+			//update_page_content("id_hidden_dhcp_num","set",target_count);
+			
+			if(target_ip_range_count == 1){
+				update_page_content("id_hidden_start_ip1","set",ip_range_array_group1[0]);
+				update_page_content("id_hidden_start_ip1_count","set",ip_range_array_group1.length);
+				update_page_content("id_hidden_start_ip2","set","0");
+				update_page_content("id_hidden_start_ip2_count","set","0");
+			}
+			else{
+				update_page_content("id_hidden_start_ip1","set",ip_range_array_group1[0]);
+				update_page_content("id_hidden_start_ip1_count","set",ip_range_array_group1.length);
+				update_page_content("id_hidden_start_ip2","set",ip_range_array_group2[0]);
+				update_page_content("id_hidden_start_ip2_count","set",ip_range_array_group2.length);
+			}
+			
+			
+			//if start ip is equal to dut ip, start ip plus 1
+			if((start_ip.split('.')[3]) == update_page_content("id_ip_3","get") ){
+				update_page_content("id_startip_3","set",(parseInt(start_ip.split('.')[3])+1));
+				init_startip = parseInt(start_ip.split('.')[3])+1;
+			}
+			else{
+				update_page_content("id_startip_3","set",start_ip.split('.')[3]);
+				init_startip = parseInt(start_ip.split('.')[3]);
+			}
+			
+			//update_page_content("id_check_init_ip","set",init_startip);
+			//$('#language_setting').data('serialize',$('#language_setting').serialize());
+		}
+		
+		function update_check_condition(resp, status, xhr) {
+			//using ip and mask to update the global variable
+			
+			//get reply data
+			var start_ip = resp.Information.start_ip;
+			var end_ip = resp.Information.end_ip;
+			
+			console.log("update_check_condition start_ip = " + start_ip);
+			console.log("update_check_condition end_ip = " + end_ip);
+			
+			//split ip to array
+			var start_ip_arr=start_ip.split('.');
+			var end_ip_arr=end_ip.split('.');
+			
+			//get current dut lan ip
+			var dut_lan_ip = update_page_content("id_ip_0","get")+"."+update_page_content("id_ip_1","get")+"."+update_page_content("id_ip_2","get")+"."+update_page_content("id_ip_3","get");
+			
+			//create ip bucket
+			var ip_range_array = [];
+			var ip_range_group_array = [];
+			for(var i = parseInt(start_ip_arr[3]); i<=parseInt(end_ip_arr[3]); i++){
+				var tmp_ip_str = start_ip_arr[0]+"."+start_ip_arr[1]+"."+start_ip_arr[2]+"."+i;
+				ip_range_array.push(tmp_ip_str);
+				ip_range_group_array.push(0);
+			}
+			
+			//assign the bucket with group number
+			var ip_bucket_count = parseInt(end_ip_arr[3])-parseInt(start_ip_arr[3])+1;
+			var group_number = 1;
+
+			console.log("ip_bucket_count = " + ip_bucket_count);
+			for(var j=0; j<ip_bucket_count; j++){
+				if(ip_range_array[j]==dut_lan_ip){
+					console.log("the dut ip is in the dhcp range j = "+j);
+					ip_range_group_array[j]=-1;
+					group_number++;
+				}
+				else{
+					ip_range_group_array[j]=group_number;
+				}
+			}
+			
+			//get the group count
+			var group_table = new Set();
+			$.each(ip_range_group_array,function(index, entry) {
+				group_table.add(entry);
+			});
+			group_table.delete(-1);//overlap with Lan's IP flag
+			group_table.delete(0); //useless ip for the range
+			
+			//get the range data
+			var ip_range_array_group1 = [];
+			var ip_range_array_group2 = [];
+			console.log("group_table.size = " + group_table.size);
+			if(group_table.size == 1){
+				group_table.forEach(function display(value1,value2,set)
+				{  
+					for(var j=0; j<ip_bucket_count; j++){
+						if(ip_range_group_array[j] == value2)
+							ip_range_array_group1.push(ip_range_array[j]);
+					}
+				});				
+			}
+			else if(group_table.size == 2){
+				group_table.forEach(function display(value1,value2,set)
+				{  
+					if(value2 == 1){
+						for(var j=0; j<ip_bucket_count; j++){
+							if(ip_range_group_array[j] == value2)
+								ip_range_array_group1.push(ip_range_array[j]);
+						}
+					}
+					else if(value2 ==2){
+						for(var j=0; j<ip_bucket_count; j++){
+							if(ip_range_group_array[j] == value2)
+								ip_range_array_group2.push(ip_range_array[j]);
+						}
+					}
+					else{
+					}
+				});
+			}
+			else{
+			}
+			
+			//update the data(start ip/ip range/max count)on html
+			var target_count;
+			var target_ip_range;
+			if(typeof ip_range_array_group2[0] === 'undefined'){
+				target_count = ip_range_array_group1.length;
+				target_ip_range = ip_range_array_group1[0] + " to " + ip_range_array_group1[ip_range_array_group1.length-1];
+				ip_dhcpstart = ip_range_array_group1[0];
+				ip_dhcpend = ip_range_array_group1[ip_range_array_group1.length-1];
+				
+			}
+			else{
+				target_count = ip_range_array_group1.length+ip_range_array_group2.length;
+				target_ip_range = ip_range_array_group1[0] + " to " + ip_range_array_group1[ip_range_array_group1.length-1];
+				target_ip_range = target_ip_range+", "+ip_range_array_group2[0] + " to " + ip_range_array_group2[ip_range_array_group2.length-1];
+				ip_dhcpstart = ip_range_array_group1[0];
+				ip_dhcpend = ip_range_array_group2[ip_range_array_group2.length-1];
+			}
+			ip_dhcpstart = parseInt(ip_dhcpstart.split('.')[3]);
+			ip_dhcpend = parseInt(ip_dhcpend.split('.')[3]);
+			
+			ip_max_count = parseInt(target_count);
+			
+			console.log("update_check_condition ip_dhcpstart is "+ ip_dhcpstart);
+			console.log("update_check_condition ip_dhcpend is "+ ip_dhcpend);
+			console.log("update_check_condition ip_max_count is "+ ip_max_count);
+		}
+		
+		function init_get_following_range_success(resp, status, xhr) {
+			//get reply data
+			var start_ip = resp.Information.start_ip;
+			var end_ip = resp.Information.end_ip;
+			
+			console.log("init_get_following_range_success start_ip = " + start_ip);
+			console.log("init_get_following_range_success end_ip = " + end_ip);
+			
+			//split ip to array
+			var start_ip_arr=start_ip.split('.');
+			var end_ip_arr=end_ip.split('.');
+			
+			//get current dut lan ip
+			var dut_lan_ip = update_page_content("id_ip_0","get")+"."+update_page_content("id_ip_1","get")+"."+update_page_content("id_ip_2","get")+"."+update_page_content("id_ip_3","get");
+			
+			//create ip bucket
+			var ip_range_array = [];
+			var ip_range_group_array = [];
+			for(var i = parseInt(start_ip_arr[3]); i<=parseInt(end_ip_arr[3]); i++){
+				var tmp_ip_str = start_ip_arr[0]+"."+start_ip_arr[1]+"."+start_ip_arr[2]+"."+i;
+				ip_range_array.push(tmp_ip_str);
+				ip_range_group_array.push(0);
+			}
+			
+			//console.log("ip_range_array = " + ip_range_array);
+			
+			//assign the bucket with group number
+			var ip_bucket_count = parseInt(end_ip_arr[3])-parseInt(start_ip_arr[3])+1;
+			var gui_target_count = parseInt(update_page_content("id_dhcp_num","get"));
+			var group_number = 1;
+			var current_bucket_count = 0;
+			
+			console.log("ip_bucket_count = "+ip_bucket_count);
+			console.log("gui_target_count = "+ip_bucket_count);
+			
+			console.log("ip_bucket_count = " + ip_bucket_count);
+			for(var j=0; j<ip_bucket_count; j++){
+				if(current_bucket_count  >= gui_target_count){
+					break;
+				}
+				else if(ip_range_array[j]==dut_lan_ip){
+					console.log("the dut ip is in the dhcp range j = "+j);
+					ip_range_group_array[j]=-1;
+					group_number++;
+				}
+				else{
+					ip_range_group_array[j]=group_number;
+					current_bucket_count++;
+				}
+			}
+			
+			//get the group count
+			var group_table = new Set();
+			$.each(ip_range_group_array,function(index, entry) {
+				group_table.add(entry);
+			});
+			group_table.delete(-1);//overlap with Lan's IP flag
+			group_table.delete(0); //useless ip for the range
+			
+			//get the range data
+			var ip_range_array_group1 = [];
+			var ip_range_array_group2 = [];
+			console.log("group_table.size = " + group_table.size);
+			if(group_table.size == 1){
+				group_table.forEach(function display(value1,value2,set)
+				{  
+					for(var j=0; j<ip_bucket_count; j++){
+						if(ip_range_group_array[j] == value2)
+							ip_range_array_group1.push(ip_range_array[j]);
+					}
+				});				
+			}
+			else if(group_table.size == 2){
+				group_table.forEach(function display(value1,value2,set)
+				{  
+					if(value2 == 1){
+						for(var j=0; j<ip_bucket_count; j++){
+							if(ip_range_group_array[j] == value2)
+								ip_range_array_group1.push(ip_range_array[j]);
+						}
+					}
+					else if(value2 ==2){
+						for(var j=0; j<ip_bucket_count; j++){
+							if(ip_range_group_array[j] == value2)
+								ip_range_array_group2.push(ip_range_array[j]);
+						}
+					}
+					else{
+					}
+				});
+			}
+			else{
+			}
+			
+			//update the data(start ip/ip range/max count)on html
+			var target_count;
+			var target_ip_range;
+			var target_ip_range_count = 0;
+			if(typeof ip_range_array_group2[0] === 'undefined'){
+				target_count = ip_range_array_group1.length;
+				target_ip_range = ip_range_array_group1[0] + " to " + ip_range_array_group1[ip_range_array_group1.length-1];
+				ip_dhcpstart = ip_range_array_group1[0];
+				ip_dhcpend = ip_range_array_group1[ip_range_array_group1.length-1];
+				target_ip_range_count = 1;
+			}
+			else{
+				target_count = ip_range_array_group1.length+ip_range_array_group2.length;
+				target_ip_range = ip_range_array_group1[0] + " to " + ip_range_array_group1[ip_range_array_group1.length-1];
+				target_ip_range = target_ip_range+", "+ip_range_array_group2[0] + " to " + ip_range_array_group2[ip_range_array_group2.length-1];
+				ip_dhcpstart = ip_range_array_group1[0];
+				ip_dhcpend = ip_range_array_group2[ip_range_array_group2.length-1];
+				target_ip_range_count = 2;
+			}
+			ip_dhcpstart = parseInt(ip_dhcpstart.split('.')[3]);
+			ip_dhcpend = parseInt(ip_dhcpend.split('.')[3]);
+			ip_max_count = parseInt(target_count);
+			startip_max_count = parseInt(target_count);
+			
+			update_page_content("DymRange","set",target_ip_range);
+			console.log("target_count is "+target_count);
+			console.log("startip_max_count " + ip_max_count);
+			
+			if(target_ip_range_count == 1){
+				update_page_content("id_hidden_start_ip1","set",ip_range_array_group1[0]);
+				update_page_content("id_hidden_start_ip1_count","set",ip_range_array_group1.length);
+				update_page_content("id_hidden_start_ip2","set","0");
+				update_page_content("id_hidden_start_ip2_count","set","0");
+			}
+			else{
+				update_page_content("id_hidden_start_ip1","set",ip_range_array_group1[0]);
+				update_page_content("id_hidden_start_ip1_count","set",ip_range_array_group1.length);
+				update_page_content("id_hidden_start_ip2","set",ip_range_array_group2[0]);
+				update_page_content("id_hidden_start_ip2_count","set",ip_range_array_group2.length);
+			}
+			
+			//if start ip is equal to dut ip, start ip plus 1
+			if((start_ip.split('.')[3]) == update_page_content("id_ip_3","get") ){
+				update_page_content("id_startip_3","set",(parseInt(start_ip.split('.')[3])+1));
+				init_startip = parseInt(start_ip.split('.')[3])+1;
+			}
+			else{
+				update_page_content("id_startip_3","set",start_ip.split('.')[3]);
+				init_startip = parseInt(start_ip.split('.')[3]);
+			}
+			
+			//only update the check result condition variable
+			update_hidden_data();
+			var form_data = make_jsondata_from_form('language_setting','get_ip_range');
+			common_set_data(form_data,update_check_condition);
+		}
+		
+		function check_ip_conflict(current_lan_ip,
+									current_lan_mask,
+									wan_ip_network,
+									guest_ip_network,
+									wan_phy_ip_network,
+								   wan_prefix,
+								   lan_prefix,
+								   guest_prefix,
+								   phy_prefix)
+		{
+			var status_ip_conflict = 0;
+			var ip_array = current_lan_ip.split(".");
+			var mask_array = current_lan_mask.split(".");
+			var network_array = new Array();
+			for(var i=0;i<4;i++){
+				network_array[i] = (ip_array[i] & mask_array[i]);
+			}
+			var network_str = network_array[0]+"."+network_array[1]+"."+network_array[2]+"."+network_array[3];
+			
+			//console.log("current_lan_network="+network_str);
+			//console.log("guest_ip_network="+guest_ip_network);
+			//console.log("wan_ip_network="+wan_ip_network);
+			//console.log("wan_phy_ip_network="+wan_phy_ip_network);
+			
+						
+			if((wan_ip_network !== undefined) &&  wan_ip_network != ""){
+				console.log("check lan with wan ip");
+				if(check_conflict_in_network_address(network_str,lan_prefix,wan_ip_network,wan_prefix) == 1)
+					status_ip_conflict = 1;
+			}
+			if((guest_ip_network !== undefined) && guest_ip_network != ""){
+				console.log("check lan with guest network ip");
+				if(check_conflict_in_network_address(network_str,lan_prefix,guest_ip_network,guest_prefix) == 1)
+					status_ip_conflict = 2;
+			}
+			if((wan_phy_ip_network !== undefined) && (wan_phy_ip_network != "")){
+				console.log("check lan with phy interface ip");
+				if(check_conflict_in_network_address(network_str,lan_prefix,wan_phy_ip_network,phy_prefix) == 1)
+					status_ip_conflict = 1;
+			}
+			
+			switch (status_ip_conflict) {
+				case 1:
+					alert(language_app.$t('dashboard_configuration.str_lan_alert_ip_conflict1'));
+					break;
+				case 2:
+					alert(language_app.$t('dashboard_configuration.str_lan_alert_ip_conflict2'));
+					break;
+				case 0:
+					break;
+			}
+			
+			if(status_ip_conflict == 0)
+				return true;
+			else
+				return false;
+
+		}
+		
+		function get_success_callback(resp, status, xhr) {				
+			database = resp;
+			
+			//should update the gui each data from here
+			console.log(resp);
+			var arr=resp.Information.lan_ipaddr
+			arr=arr.split('.');
+			update_page_content("id_ip_0","set",arr[0]);
+			update_page_content("id_ip_1","set",arr[1]);
+			update_page_content("id_ip_2","set",arr[2]);
+			update_page_content("id_ip_3","set",arr[3]);
+			update_page_content("lan_netmask","set",resp.Information.lan_netmask);
+			update_page_content("id_select_lan_netmask","set", update_page_content("lan_netmask","get"));
+			update_page_content("id_machine_name","set",resp.Information.machine_name);
+			update_page_content("id_dhcp_num","set",resp.Information.hidden_dhcp_num);
+			update_page_content("id_hidden_dhcp_num","set",resp.Information.hidden_dhcp_num);
+
+			var startip_array=resp.Information.dhcpstart_ip.split('.');
+			update_page_content("id_startip_0","set",startip_array[0]);
+			update_page_content("id_startip_1","set",startip_array[1]);
+			update_page_content("id_startip_2","set",startip_array[2]);
+			update_page_content("id_startip_3","set",startip_array[3]);
+			
+			var dhcp_time = resp.Information.hidden_dhcp_lease;
+			var dhcp_time_value = dhcp_time.replace('m', '');
+			update_page_content("id_dhcp_lease","set",dhcp_time_value);
+			
+			var dns1=resp.Information.dns1
+			dns1=dns1.split('.');
+			update_page_content("id_dns00","set",dns1[0]);
+			update_page_content("id_dns01","set",dns1[1]);
+			update_page_content("id_dns02","set",dns1[2]);
+			update_page_content("id_dns03","set",dns1[3]);
+
+			var dns2=resp.Information.dns2
+			dns2=dns2.split('.');
+			update_page_content("id_dns10","set",dns2[0]);
+			update_page_content("id_dns11","set",dns2[1]);
+			update_page_content("id_dns12","set",dns2[2]);
+			update_page_content("id_dns13","set",dns2[3]);
+
+			var dns3=resp.Information.dns3
+			dns3=dns3.split('.');
+			update_page_content("id_dns20","set",dns3[0]);
+			update_page_content("id_dns21","set",dns3[1]);
+			update_page_content("id_dns22","set",dns3[2]);
+			update_page_content("id_dns23","set",dns3[3]);
+
+			var wan_wins=resp.Information.wan_wins
+			wan_wins=wan_wins.split('.');
+			update_page_content("id_wan_wins_0","set",wan_wins[0]);
+			update_page_content("id_wan_wins_1","set",wan_wins[1]);
+			update_page_content("id_wan_wins_2","set",wan_wins[2]);
+			update_page_content("id_wan_wins_3","set",wan_wins[3]);
+
+			//after get the ip range, set the disable/enable attribute
+			if(resp.Information.dhcp_status == "on"){
+				update_page_content("_lan_proto","set");
+				update_page_content('id_dhcp_status','set','on');
+				enable_server_setting();
+			}
+			else{
+				update_page_content("_lan_proto","clear");
+				update_page_content('id_dhcp_status','set','off');
+				disable_server_setting();
+			}
+			
+			mount_ip_change_event();
+			
+			mount_check_event();
+			
+			check_ip_conflict(resp.Information.lan_ipaddr,
+								resp.Information.lan_netmask,
+								resp.Information.wan_ip_network,
+								resp.Information.guest_ip_network, 
+								resp.Information.wan_phy_ip_network,
+								resp.Information.wan_netmask_prefix,
+								resp.Information.lan_netmask_prefix,
+								resp.Information.guest_netmask_prefix,
+								resp.Information.wan_phy_netmask_prefix);
+			
+			//set the init ip
+			console.log("init get success triiger the case");
+			update_hidden_data();
+			var form_data = make_jsondata_from_form('language_setting','get_ip_range_with_start_count');
+			common_set_data(form_data,init_get_following_range_success);
+			
+			setTimeout(function(){
+				//event trigger the number 
+				update_hidden_data();
+				var form_data = make_jsondata_from_form('language_setting','get_ip_range_with_start');
+				common_set_data(form_data,update_constrain_following_count_success);
+
+				setTimeout(function(){
+					update_hidden_data();
+					var form_data = make_jsondata_from_form('language_setting','get_ip_range_with_start_count');
+					common_set_data(form_data,get_following_range_success);
+					
+					setTimeout(function(){
+						$('#language_setting').data('serialize',$('#language_setting').serialize());
+						$('#loader').hide();
+					}, 2*1000);
+				}, 2*1000);
+			}, 2*1000);
+		}
+		
+		function set_success_callback(resp, status, xhr) {
+			setTimeout(function(){
+				//only reload
+				console.log(resp);
+				location.reload();
+			}, 2*1000);
+		}
+		
+		function set_failed_callback_wan(resp, status, xhr) {
+			//only reload, due to phy restart, the page should auto relaod by timer
+			//first ajax timeout is 60s
+			location.reload();
+		}
+		
+		function set_failed_callback_lan_others(resp, status, xhr) {
+			
+			//only reload, due to phy restart, the page should auto relaod by timer
+			setTimeout(function() { 
+				console.log("timeout 2");
+				location.reload(); }, 
+			10 * 1000);
+			console.log(resp);
+		}
+		
+		function set_failed_callback_lan_ip_with_ip(resp, status, xhr) {
+			//only reload, due to phy restart, the page should auto relaod by timer
+			setTimeout(function() {
+				console.log("timeout 3");
+				eraseCookie('sessionid');
+				var target_ip = update_page_content("id_ip_all","get");
+				console.log(target_ip);
+				var redirect_url = generate_redirect_url("index.html",target_ip);
+				console.log(redirect_url);
+				window.location.href = redirect_url;
+			}, 10 * 1000);
+			console.log(resp);
+		}
+		
+		function set_failed_callback_lan_ip_with_host(resp, status, xhr) {
+			//only reload, due to phy restart, the page should auto relaod by timer
+			setTimeout(function() {
+				console.log("timeout 4");
+				location.reload();
+			}, 10 * 1000);
+			console.log(resp);
+		}
+
+		function check_changed()
+		{
+			if($('#language_setting').serialize()==$('#language_setting').data('serialize')){
+				alert(language_app.$t('block_page.str_config_nochange'));
+				console.log("Form not changed");
+				return 1;
+			}
+			else{
+				console.log("Form changed");
+				return 0;
+			}
+		}			
+		
+		function check_requirement()
+		{
+			if($.trim($('#id_machine_name').val()) == ''){
+				alert(language_app.$t('dashboard_configuration.str_lan_alert_name_require'));
+				return false;
+			}
+			if(check_name_wo_underline($.trim($('#id_machine_name').val()))==false){
+				alert(language_app.$t('dashboard_parental_control.str_parental_invalid_data'));
+				return false;
+			}
+						
+			if($.trim($('#id_dhcp_lease').val()) == ''){
+				alert(language_app.$t('dashboard_configuration.str_lan_alert_leasetime'));
+				return false;
+			}
+			
+			//optional server dns and wins
+			if(parseInt(update_page_content("id_dns01","get"))!=0 || parseInt(update_page_content("id_dns02","get"))!=0){
+				if(check_number(parseInt(update_page_content("id_dns00","get")),1,223)==true || check_number(parseInt(update_page_content("id_dns03","get")),1,254)==true){
+					alert(language_app.$t('dashboard_configuration.str_lan_alert_dns_invalid'));
+					return false;
+				}
+			}
+			if(parseInt(update_page_content("id_dns11","get"))!=0 || parseInt(update_page_content("id_dns12","get"))!=0){
+				if(check_number(parseInt(update_page_content("id_dns10","get")),1,223)==true || check_number(parseInt(update_page_content("id_dns13","get")),1,254)==true){
+					alert(language_app.$t('dashboard_configuration.str_lan_alert_dns_invalid'));
+					return false;
+				}
+			}
+			if(parseInt(update_page_content("id_dns21","get"))!=0 || parseInt(update_page_content("id_dns22","get"))!=0){
+				if(check_number(parseInt(update_page_content("id_dns20","get")),1,223)==true || check_number(parseInt(update_page_content("id_dns23","get")),1,254)==true){
+					alert(language_app.$t('dashboard_configuration.str_lan_alert_dns_invalid'));
+					return false;
+				}
+			}
+			if(parseInt(update_page_content("id_wan_wins_1","get"))!=0 || parseInt(update_page_content("id_wan_wins_2","get"))!=0){
+				if(check_number(parseInt(update_page_content("id_wan_wins_0","get")),1,223)==true || check_number(parseInt(update_page_content("id_wan_wins_3","get")),1,254)==true){
+					alert(language_app.$t('dashboard_configuration.str_lan_alert_dns_invalid'));
+					return false;
+				}
+			}
+			
+			if(update_page_content("id_ip_all","get")==update_page_content("id_startip_all","get")){
+				alert(language_app.$t('dashboard_configuration.str_lan_overlap_ip'));
+				return false;
+			}
+
+			if(check_ip_conflict(update_page_content("id_ip_all","get"),
+								update_page_content("id_select_lan_netmask","get"),
+								database.Information.wan_ip_network,
+								database.Information.guest_ip_network, 
+								database.Information.wan_phy_ip_network,
+								database.Information.wan_netmask_prefix,
+								database.Information.lan_netmask_prefix,
+								database.Information.guest_netmask_prefix,
+								database.Information.wan_phy_netmask_prefix)==false)
+				return false;
+			
+			return true;
+		}
+		
+		function hex2bin(hex){
+			return (parseInt(hex, 16).toString(2)).padStart(8, '0');
+		}
+		
+		function check_table_constraints(input_ip,input_mac)
+		{	
+			//get the table data to compare with input data
+			//true  : there is no repeat data
+			//false : repeat input data for the form data
+			
+			var empty_mac_address = "00:00:00:00:00:00";
+			var broadcast_mac_address = "FF:FF:FF:FF:FF:FF";
+			var check_result = true;
+			var error_code = 0;
+			var mac_binary = "";
+			$('#id_outer_dhcp_statics_table > #dhcp_statics_table  > tr').each(function(index, tr) {
+			   $(this).find('td').each (function(index,td) {
+					switch (index) {
+						case 1:
+							//ip
+							var td_ip_prefix = $(this).text().trim();
+							$(this).find('input').each(function() {
+								var current_td_ip = td_ip_prefix+this.value;
+								if(current_td_ip == input_ip){
+									error_code = 1;
+									check_result = false;
+								}
+							});
+							break;
+							
+						case 2:
+							//mac
+							$(this).find('input').each(function() {
+								if(this.value.toUpperCase()==input_mac.toUpperCase()){
+									error_code = 2;
+									check_result = false;
+								}
+							});
+							break;
+
+						case 0:
+						case 3:
+						default:
+							break;
+					}
+				});
+			});
+
+			if(input_mac == empty_mac_address){
+				error_code = 3;
+				check_result = false;
+			}
+			else{
+				if(input_mac.toUpperCase() == broadcast_mac_address){
+					error_code = 4;
+					check_result = false;
+				}
+				else{
+					//input_mac.split(":").forEach(str => {mac_binary += hex2bin(str)	});
+					//compatible with IE
+					var inputmac_split = input_mac.split(":");
+					for(var i=0; i<inputmac_split.length; i++)
+						mac_binary += hex2bin(inputmac_split[i]);
+					
+					console.log(mac_binary);
+					if(mac_binary[7]==1){
+						error_code = 5;
+						check_result = false;
+					}
+				}
+			}
+			
+			if(check_result == false){
+				if(error_code == 1)
+					alert(language_app.$t('dashboard_configuration.str_lan_alert_ip_reserved'));
+				else if(error_code == 2)
+					alert(language_app.$t('dashboard_configuration.str_lan_alert_mac_reserved'));
+				else if(error_code == 3)
+					alert(language_app.$t('dashboard_configuration.str_lan_alert_mac_empty'));
+				else if(error_code == 4)
+					alert(language_app.$t('dashboard_configuration.str_lan_alert_mac_broadcast'));
+				else if(error_code == 5)
+					alert(language_app.$t('dashboard_configuration.str_lan_alert_mac_multicast'));
+				else
+					;
+			}
+			
+			return check_result;
+		}
+		
+		function mount_ip_change_event()
+		{
+			var init_ip0 = database.Information.lan_ipaddr.split(".")[0];
+			var init_ip1 = database.Information.lan_ipaddr.split(".")[1];
+			var init_ip2 = database.Information.lan_ipaddr.split(".")[2];
+			var init_ip3 = database.Information.lan_ipaddr.split(".")[3];
+			var init_mask = database.Information.lan_netmask;
+			
+			$('#id_ip_0').change(function () {
+				var current_data = parseInt(this.value);
+				if(check_number(current_data,1,223) == true){
+					alert(language_app.$t('dashboard_configuration.str_lan_alert_internet_ip0'));
+					update_page_content("id_ip_0","set",init_ip0);
+					update_page_content("id_startip_0","set",init_ip0);
+				}
+				else{
+					update_page_content("id_startip_0","set",current_data);
+				}
+				update_hidden_data();
+				var form_data = make_jsondata_from_form('language_setting','get_ip_range');
+				common_set_data(form_data,get_following_ip_range_success);
+			});
+			
+			$('#id_ip_1').change(function () {
+				var current_data = parseInt(this.value);
+				if(check_number(current_data,0,255) == true){
+					alert(language_app.$t('dashboard_configuration.str_lan_alert_internet_ip1'));
+					update_page_content("id_ip_1","set",init_ip1);
+					update_page_content("id_startip_1","set",init_ip1);
+				}
+				else{
+					update_page_content("id_startip_1","set",current_data);
+				}
+				update_hidden_data();
+				var form_data = make_jsondata_from_form('language_setting','get_ip_range');
+				common_set_data(form_data,get_following_ip_range_success);
+			});
+			
+			$('#id_ip_2').change(function () {
+				var current_data = parseInt(this.value);
+				if(check_number(current_data,0,255) == true){
+					alert(language_app.$t('dashboard_configuration.str_lan_alert_internet_ip1'));
+					update_page_content("id_ip_2","set",init_ip2);
+				}
+				else{
+					update_page_content("id_startip_2","set",current_data);
+				}
+				update_hidden_data();
+				var form_data = make_jsondata_from_form('language_setting','get_ip_range');
+				common_set_data(form_data,get_following_ip_range_success);
+			});
+			
+			$('#id_ip_3').change(function () {
+				var current_data = parseInt(this.value);
+				if(check_number(current_data,1,254) == true){
+					alert(language_app.$t('dashboard_configuration.str_lan_alert_internet_ip2'));
+					update_page_content("id_ip_3","set",init_ip3);
+					//update_page_content("id_startip_3","set",init_ip3);
+				}
+				update_hidden_data();
+				var form_data = make_jsondata_from_form('language_setting','get_ip_range');
+				common_set_data(form_data,get_following_ip_range_success);		
+			});
+			
+			$('#lan_netmask').change(function () {
+				update_page_content('id_select_lan_netmask','set',update_page_content('lan_netmask','get'));
+				update_hidden_data();
+				var form_data = make_jsondata_from_form('language_setting','get_ip_range');
+				common_set_data(form_data,get_following_ip_range_success);
+			});
+			
+			$( "#id_startip_3" ).change(function() {
+				console.log("Start IP trigger");
+				var current_data = parseInt(this.value);
+				//var ip_dhcpstart_1 = parseInt(update_page_content("id_check_start_ip","get"));
+				//var ip_dhcpend_1 = parseInt(update_page_content("id_check_end_ip","get"));
+	
+				if(check_number(current_data,ip_dhcpstart,ip_dhcpend) == true){
+					var error_message1 = language_app.$t('dashboard_configuration.str_lan_alert_error_range');
+					alert(error_message1+ " ["+ip_dhcpstart+" - "+ip_dhcpend+"]");
+					update_page_content("id_startip_3","set",init_startip);
+				}
+				else if(current_data == parseInt(update_page_content("id_ip_3","get")))
+				{
+					alert(language_app.$t('dashboard_configuration.str_lan_alert_clientip_with_dutip'));
+					update_page_content("id_startip_3","set",init_startip);
+				}
+				else{
+				}
+				update_hidden_data();
+				var form_data = make_jsondata_from_form('language_setting','get_ip_range_with_start');
+				common_set_data(form_data,get_following_count_success);
+			});
+
+			$( "#id_dhcp_num" ).change(function() {
+				
+				console.log("Count trigger");
+				console.log(" id_dhcp_num ip_max_count = " + ip_max_count);
+				console.log(" id_dhcp_num startip_max_count = " + startip_max_count);
+				
+				var current_data = parseInt(this.value);
+				if(check_number(current_data,1,startip_max_count) == true){
+					var error_message1 = language_app.$t('dashboard_configuration.str_lan_alert_error_range');
+					alert(error_message1+ " ["+"1"+" - "+startip_max_count+"]");
+					update_page_content("id_dhcp_num","set",startip_max_count);
+					update_hidden_data();
+				}
+				update_hidden_data();
+				var form_data = make_jsondata_from_form('language_setting','get_ip_range_with_start_count');
+				common_set_data(form_data,get_following_range_success);
+				
+			});
+		}
+		
+		function mount_check_event()
+		{
+			var dhcp_time = database.Information.hidden_dhcp_lease;
+			var dhcp_time_value = dhcp_time.replace('m', '');
+			mount_check_function_int('id_dhcp_lease',0,9999,dhcp_time_value,language_app.$t('dashboard_configuration.str_lan_alert_leasetime'));
+			
+			mount_check_function_int('id_dns00',0,223,database.Information.dns1.split(".")[0],language_app.$t('dashboard_configuration.str_lan_alert_dns_wis_ip0'));
+			mount_check_function_int('id_dns01',0,255,database.Information.dns1.split(".")[1],language_app.$t('dashboard_configuration.str_lan_alert_dns_wis_ip1'));
+			mount_check_function_int('id_dns02',0,255,database.Information.dns1.split(".")[2],language_app.$t('dashboard_configuration.str_lan_alert_dns_wis_ip1'));
+			mount_check_function_int('id_dns03',0,254,database.Information.dns1.split(".")[3],language_app.$t('dashboard_configuration.str_lan_alert_dns_wis_ip2'));
+			
+			mount_check_function_int('id_dns10',0,223,database.Information.dns2.split(".")[0],language_app.$t('dashboard_configuration.str_lan_alert_dns_wis_ip0'));
+			mount_check_function_int('id_dns11',0,255,database.Information.dns2.split(".")[1],language_app.$t('dashboard_configuration.str_lan_alert_dns_wis_ip1'));
+			mount_check_function_int('id_dns12',0,255,database.Information.dns2.split(".")[2],language_app.$t('dashboard_configuration.str_lan_alert_dns_wis_ip1'));
+			mount_check_function_int('id_dns13',0,254,database.Information.dns2.split(".")[3],language_app.$t('dashboard_configuration.str_lan_alert_dns_wis_ip2'));
+			
+			mount_check_function_int('id_dns20',0,223,database.Information.dns3.split(".")[0],language_app.$t('dashboard_configuration.str_lan_alert_dns_wis_ip0'));
+			mount_check_function_int('id_dns21',0,255,database.Information.dns3.split(".")[1],language_app.$t('dashboard_configuration.str_lan_alert_dns_wis_ip1'));
+			mount_check_function_int('id_dns22',0,255,database.Information.dns3.split(".")[2],language_app.$t('dashboard_configuration.str_lan_alert_dns_wis_ip1'));
+			mount_check_function_int('id_dns23',0,254,database.Information.dns3.split(".")[3],language_app.$t('dashboard_configuration.str_lan_alert_dns_wis_ip2'));
+			
+			mount_check_function_int('id_wan_wins_0',0,223,database.Information.wan_wins.split(".")[0],language_app.$t('dashboard_configuration.str_lan_alert_dns_wis_ip0'));
+			mount_check_function_int('id_wan_wins_1',0,255,database.Information.wan_wins.split(".")[1],language_app.$t('dashboard_configuration.str_lan_alert_dns_wis_ip1'));
+			mount_check_function_int('id_wan_wins_2',0,255,database.Information.wan_wins.split(".")[2],language_app.$t('dashboard_configuration.str_lan_alert_dns_wis_ip1'));
+			mount_check_function_int('id_wan_wins_3',0,254,database.Information.wan_wins.split(".")[3],language_app.$t('dashboard_configuration.str_lan_alert_dns_wis_ip2'));
+			
+			
+			mount_check_function_str("id_machine_name",database.Information.machine_name,language_app.$t('dashboard_configuration.str_lan_alert_name'));
+			
+			mount_check_function_str("id_manual_name","",language_app.$t('dashboard_configuration.str_lan_alert_name'));
+			mount_check_function_int('id_manual_ip',1,254,"1",language_app.$t('dashboard_configuration.str_lan_alert_internet_ip2'));
+			mount_check_function_mac("id_manual_mac","00:00:00:00:00:00",language_app.$t('dashboard_configuration.str_lan_alert_mac'));					
+		}
+		
+		function get_ip_range_with_start_count()
+		{
+			update_hidden_data();
+			var form_data = make_jsondata_from_form('language_setting','get_ip_range_with_start_count');
+			common_set_data(form_data,get_following_count_success);
+		}
+
+		function update_hidden_data(){
+			//get all ip data
+			var local_ip = update_page_content('id_ip_0','get')+'.'+update_page_content('id_ip_1','get')+'.'+update_page_content('id_ip_2','get')+'.'+update_page_content('id_ip_3','get');
+			var start_ip = update_page_content('id_startip_0','get')+'.'+update_page_content('id_startip_1','get')+'.'+update_page_content('id_startip_2','get')+'.'+update_page_content('id_startip_3','get');
+			var dns_ip1 = update_page_content('id_dns00','get')+'.'+update_page_content('id_dns01','get')+'.'+update_page_content('id_dns02','get')+'.'+update_page_content('id_dns03','get');
+			var dns_ip2 = update_page_content('id_dns10','get')+'.'+update_page_content('id_dns11','get')+'.'+update_page_content('id_dns12','get')+'.'+update_page_content('id_dns13','get');
+			var dns_ip3 = update_page_content('id_dns20','get')+'.'+update_page_content('id_dns21','get')+'.'+update_page_content('id_dns22','get')+'.'+update_page_content('id_dns23','get');
+			var wins_ip = update_page_content('id_wan_wins_0','get')+'.'+update_page_content('id_wan_wins_1','get')+'.'+update_page_content('id_wan_wins_2','get')+'.'+update_page_content('id_wan_wins_3','get');
+
+			//set all hidden ip value
+			update_page_content('id_ip_all','set',local_ip);
+			update_page_content('id_startip_all','set',start_ip);
+			update_page_content('id_dns1','set',dns_ip1);
+			update_page_content('id_dns2','set',dns_ip2);
+			update_page_content('id_dns3','set',dns_ip3);
+			update_page_content('id_wan_wins','set',wins_ip);
+			
+			//set to hidden data for releasetime/count
+			update_page_content('id_hidden_dhcp_num','set',update_page_content('id_dhcp_num','get'));
+			var dhcp_value_set = update_page_content('id_dhcp_lease','get')+'m';
+			update_page_content('id_hidden_dhcp_lease','set',dhcp_value_set);
+		}
+		
+		function disable_server_setting()
+		{
+			for(i=0; i<id_table.length; i++){
+				var id = combine_id_with_jquery(id_table[i]);
+				$(id).attr("disabled", "disabled");
+			}
+		}
+		
+		function enable_server_setting()
+		{
+			for(i=0; i<id_table.length; i++){
+				var id = combine_id_with_jquery(id_table[i]);
+				$(id).removeAttr("disabled", "disabled");
+			}
+		}
+		
+		//following is static ip with mac part
+		function save_static_success_callback(resp, status, xhr) {	
+			console.log(resp);
+			location.reload();
+		}
+
+		function get_reservation_success_callback(resp, status, xhr) {
+			
+			console.log(resp);
+			var count = parseInt(resp.Information.count, 10);
+			
+			for(var i = 0; i<count; i++){
+				update_page_content('dhcp_statics_table','set',resp.Information.entry[i]);
+			}
+			
+			update_page_content('id_hidden_entry_number','set',count);
+			
+			//change the button show string
+			var remove_str = language_app.$t('common_btn_list.btn_str_remove');
+			$(".c_s_rename").text(remove_str);
+			
+			//remove from dom for following function: onclick="javascript:DHCP_Res()"
+			$('#loader').hide();	
+			$('#DHCPResModal').show();		
+		}
+		
+		function get_dhcp_success_callback(resp, status, xhr) {
+			//update the GUI data
+			console.log(resp);
+			update_page_content('id_dhcp_table_select','clear');
+			var count = parseInt(resp.Information.count, 10);
+			for(var i = 0; i<count; i++){
+				update_page_content('id_dhcp_table_select','set',resp.Information.entry[i]);
+			}
+			var ip_arr=resp.Information.ip
+			ip_arr=ip_arr.split('.');
+			update_page_content("id_manual_ip_prefix","set",ip_arr[0]+"."+ip_arr[1]+"."+ip_arr[2]+".");
+			update_page_content("id_manual_ip","set",ip_arr[3]);
+			
+			common_get_data("get_reservation",get_reservation_success_callback);		
+			
+		}
+		
+		function gen_static_dhcp_table_entry(input_index,input_name,input_lastip,input_mac){
+			var ip_prefix = update_page_content('id_manual_ip_prefix','get');
+			var button_string = language_app.$t('common_btn_list.btn_str_remove');
+			var tr_start =  '<tr>';
+			var td1 = '<td><input type="text" style="width:165px" maxlength="15" size="16" '+'id="id_static_client_name_'+input_index+'" '+'name="static_client_name_'+input_index+'" '+'value="'+input_name+'" '+'></td>';
+			var td2 = '<td dir="ltr">'+ip_prefix+' <input type="text" style="width:60px;" maxlength="3"'+'id="id_static_client_ip_'+input_index+'" '+ 'name="static_client_ip_'+input_index+'" value="'+input_lastip+'" '+'></td>';
+			var td3 = '<td>'+input_mac+'<input type="hidden" style="width:165px;" id="id_static_client_mac_'+input_index+'" '+'name="static_client_mac_'+input_index+'" '+'value="'+input_mac+'">'+'</td>';
+			var td4 = '<td><button type="button" name="remove_'+input_index+'"';
+			var td4_1 = 'class="btn c_s_rename">'+ button_string +'</button></td>';
+			var tr_end =  '</tr>';
+			var entry = tr_start+td1+td2+td3+td4+td4_1+tr_end;
+			$("#id_hidden_entry_number").val(parseInt($("#id_hidden_entry_number").val()) + 1);
+			return entry;
+		}
+		
+		
+		function arrRepeat(arr) {
+			console.log("input array is  " + arr);
+			for (var i = 0; i < arr.length; i++) {
+				for (var j = (i+1); j < arr.length; j++) {
+					if(arr[i] == arr[j]){
+						return true
+					}
+				}
+			}
+			return false;
+		}
+
+		function check_requirement_static_table(){
+			var ip_arr = [];
+			var check_result = true;
+			var error_code = 0;
+			var dut_lan_ip = update_page_content('id_ip_0','get')+"."+update_page_content('id_ip_1','get')+"."+update_page_content('id_ip_2','get')+"."+update_page_content('id_ip_3','get');
+			
+			//check  empty input & repeat ip data
+			$('#id_outer_dhcp_statics_table > #dhcp_statics_table  > tr').each(function(index, tr) {
+			   $(this).find('td').each (function(index,td) {
+					switch (index) {
+						case 0:
+							$(this).find('input').each(function() {
+								if(this.value.trim() == ""){
+									error_code = 1;
+									this.value="";
+									check_result = false;
+								}
+							});
+							break;
+							
+						case 1:
+							var td_ip_prefix = $(this).text().trim();
+							$(this).find('input').each(function() {
+								var current_td_ip = td_ip_prefix+this.value;
+								console.log("td's ip is "+ current_td_ip);
+								if(current_td_ip == dut_lan_ip){
+									error_code = 2;
+									check_result = false;
+								}
+								ip_arr.push(current_td_ip);
+								
+							});
+							break;
+						
+						case 2:
+						case 3:
+						default:
+							break;
+					}
+				});
+			});
+			
+			if(check_result == false){
+				if(error_code == 1)
+					alert(language_app.$t('dashboard_configuration.str_lan_alert_clientname_empty'));
+				else if(error_code == 2)
+					alert(language_app.$t('dashboard_configuration.str_lan_alert_clientip_with_dutip'));
+				else
+					;
+				return false;
+			}
+			
+			var check_arr_result = arrRepeat(ip_arr);
+			if(check_arr_result == true){
+				alert(language_app.$t('dashboard_configuration.str_lan_alert_ip_reserved'));
+				return false;
+			}
+			console.log("ip_arr = "+ip_arr);
+			return true;
+		}
+		
+		$(function() {
+			$('#loader').show();
+			common_get_data("get",get_success_callback);
+
+			//mount event on those button
+			$("#btnSave").click(function(){
+				$('#loader').show();
+				setTimeout(function() {
+					$('#loader').hide();
+					//onclick="loader()"
+					//we need combine each editor box ip to one editor for cgi
+					update_hidden_data();
+					var form_data = make_jsondata_from_form('language_setting','set');
+					
+					//check the form data requirement
+					var check_result = check_requirement();
+					if(check_result == false){
+						return false;
+					}else if(check_changed() == 0){
+						console.log(form_data);
+						if(database.Information.user_mac=="00:00:00:00:00:00"){
+							//user using WAN to access the page
+							common_set_data(form_data,set_success_callback,set_failed_callback_wan);
+							$('#loader').show();
+						}
+						else{
+							//user using LAN to access the page
+							if(database.Information.lan_ipaddr == update_page_content('id_ip_all','get')){//lan ip is unchanged
+								common_set_data(form_data,set_success_callback,set_failed_callback_lan_others);
+								$('#loader').show();
+							}
+							else{																		  //lan ip is changed
+								var current_hostname = window.location.hostname;
+								if(check_ip(current_hostname)==true){
+									//using ip to access
+									common_set_data(form_data,set_success_callback,set_failed_callback_lan_ip_with_ip);
+									$('#loader').hide();
+									$('#loader2').show();
+								}
+								else{
+									//using hostname to access
+									common_set_data(form_data,set_success_callback,set_failed_callback_lan_ip_with_host);
+									$('#loader').show();
+									
+								}
+							}
+						}
+					}
+				}, 2 * 1000);
+			});
+			
+			$("#_lan_proto").click(function(){
+				var status = update_page_content('_lan_proto','get');
+				if (status.indexOf('checked') !== -1) {
+					//disable the feature
+					update_page_content('id_dhcp_status','set','off');
+					$("#id_span_check").removeClass("checked");
+					disable_server_setting();
+				}
+				else{
+					//enable the feature
+					update_page_content('id_dhcp_status','set','on');
+					$("#id_span_check").addClass("checked");
+					enable_server_setting();
+				}
+			});
+
+			//following is static ip with mac part
+		
+			$("#id_dhcp_reserve_select_btn").click(function(){
+				var key_class = 'checked';
+				var key_name= 'dhcp_select_name_';
+				var key_ip= 'dhcp_select_ip_';
+				var key_mac= 'dhcp_select_mac_';
+				var key_check= 'dhcp_select_check_';
+				var rowCount = $('#id_dhcp_table_select tr').length;
+				var static_rowCount = parseInt($("#id_hidden_entry_number").val());
+				
+				if(static_rowCount == 20){
+					alert(language_app.$t('dashboard_configuration.str_lan_alert_more_than_entries'));
+					return false;
+				}
+					
+				//find all select item add to static table
+				for (i = 0; i < rowCount; i++) {
+					var checkclass = update_page_content(key_check+i,'get');
+					if(checkclass.indexOf(key_class) !== -1){
+						var data_name = update_page_content(key_name+i,'get');
+						var data_ip = update_page_content(key_ip+i,'get');
+						var data_last_ip = data_ip.split(".");
+						var data_mac = update_page_content(key_mac+i,'get');
+						
+						//check
+						if(check_name(data_name)==false){
+							alert(language_app.$t('dashboard_configuration.str_lan_alert_name2'));
+							return false; 
+						}
+						
+						var table_check_result = check_table_constraints(data_ip,data_mac);
+						if(table_check_result == false)
+							return false;
+						
+						var entry_data = gen_static_dhcp_table_entry(static_rowCount,data_name,data_last_ip[3],data_mac);
+						update_page_content('dhcp_statics_table','set',entry_data);
+						static_rowCount++;
+					}
+					else
+						console.log("error in click add");
+				}
+				$('#dhcp_statics_table').show();
+			});
+			
+			$("#dhcp_statics_table").on("click", ".c_s_rename", function() {
+				//remove button for each entry
+				var entry = $(this).closest("tr");
+				entry.remove();   
+				
+				//update the count
+				$("#id_hidden_entry_number").val(parseInt($("#id_hidden_entry_number").val()) - 1);
+				
+				//change each id,name for the table
+				var count_index = 0;
+				$('#id_outer_dhcp_statics_table > #dhcp_statics_table  > tr').each(function(index, tr) {
+				   $(this).find('td').each (function(index,td) {
+						switch (index) {
+							case 0:
+								$(this).find('input').attr("name","static_client_name_"+count_index);
+								$(this).find('input').attr("id","id_static_client_name_"+count_index);
+								break;
+								
+							case 1:
+								$(this).find('input').attr("name","static_client_ip_"+count_index);
+								$(this).find('input').attr("id","id_static_client_ip_"+count_index);
+								break;
+								
+							case 2:
+								$(this).attr("id","to"+count_index);
+								$(this).find('input').attr("name","static_client_mac_"+count_index);
+								$(this).find('input').attr("id","id_static_client_mac_"+count_index);
+								break;
+								
+							case 3:
+							default:
+								break;
+						}
+					});
+					count_index++;
+				});
+			});
+			
+			$("#id_dhcp_reserve_static_add").click(function(){
+				var name = $("#id_manual_name").val().trim();
+				var ip_prefix = update_page_content('id_manual_ip_prefix','get');
+				var ip = update_page_content('id_manual_ip','get');
+				var mac = update_page_content('id_manual_mac','get');
+				var rowCount = $('#dhcp_statics_table tr').length;
+				var all_ip = ip_prefix +ip;
+				var double_check_ip = update_page_content('id_hidden_static_ip_check','get');
+				var is_error_ip_digit = 1;
+				var is_error_ip_digit_double = 1;
+				
+				//check
+				if(rowCount == 20){
+					alert(language_app.$t('dashboard_configuration.str_lan_alert_more_than_entries'));
+					return false;
+				}
+				
+				//check ip digit
+				if(!isNaN(ip)){
+					if(parseInt(ip)>=1 && parseInt(ip)<=254)
+						is_error_ip_digit = 0
+				}
+				//check ip digit double check
+				if(!isNaN(double_check_ip)){
+					if(parseInt(double_check_ip)>=1 && parseInt(double_check_ip)<=254)
+						is_error_ip_digit_double = 0
+				}
+				
+				console.log("is_error_ip_digit = "+ is_error_ip_digit);
+				console.log("ip = "+ ip);
+				console.log("==============================================")
+				console.log("is_error_ip_digit_double = "+ is_error_ip_digit_double);
+				console.log("double_check_ip = "+ double_check_ip);
+				
+				if(is_error_ip_digit == 1 || is_error_ip_digit_double==1){
+					update_page_content('id_hidden_static_ip_check','set','1');
+					//following message is show by mount_check_function_int
+					//alert(language_app.$t('dashboard_configuration.str_lan_alert_internet_ip2'));
+					return false;
+				}
+				
+				var table_check_result = check_table_constraints(all_ip,mac);
+				//console.log("static add table_check_result is " + table_check_result);
+				if(table_check_result == false)
+					return false;
+				if(name == ""){
+					alert(language_app.$t('dashboard_configuration.str_lan_alert_clientname_empty'));
+					return false;
+				}
+					
+				
+				var data = gen_static_dhcp_table_entry(rowCount,name,ip,mac);
+				update_page_content('dhcp_statics_table','set',data);
+				console.log(data);
+				$('#dhcp_statics_table').show();
+				
+				//reset to default data form
+				update_page_content('id_manual_name','set',"");
+				update_page_content('id_manual_ip','set',"1");
+				update_page_content('id_manual_mac','set',"00:00:00:00:00:00");
+			});
+						
+			$("#btnSave2").click(function(){
+				//remove from dom bahevior for the following code
+				//onclick="javascript:refreshDHCPModal('exit');CloseDHCP_Res()"
+				//check 
+				var check_result = check_requirement_static_table();
+				if(check_result == false)
+					return;
+				
+				var form_data2 = make_jsondata_from_form('language_setting','set_static');
+				console.log(form_data2);
+				$('#DHCPResModal').hide();
+				$('#loader').show();
+				common_set_data(form_data2,save_static_success_callback,set_failed_callback_lan_others);
+			});
+			
+			$("#btnRefresh").click(function(){
+				//remove from dom for following function onclick="javascript:refreshDHCPModal()"
+				$('#DHCPResModal').hide();
+				$('#loader').show();
+				//remove previous data in tbody
+				update_page_content('id_dhcp_table_select','clear');
+				update_page_content('dhcp_statics_table','clear');
+				//get data from cgi
+				common_get_data("get_dhcp",get_dhcp_success_callback);
+				//common_get_data("get_reservation",get_reservation_success_callback);		
+			});
+			
+			$("#id_dhcp_res_main_btn").click(function(){
+				$('#loader').show();
+				//remove previous data in tbody
+				update_page_content('id_dhcp_table_select','clear');
+				update_page_content('dhcp_statics_table','clear');
+				//get data from cgi
+				common_get_data("get_dhcp",get_dhcp_success_callback);
+				//common_get_data("get_reservation",get_reservation_success_callback);
+			});
+			
+			$("#btnCancel2").click(function(){
+				//onclick="javascript:CloseDHCP_Res();cancel_change();delRow(0)"
+				//remove from dom for following function onclick="javascript:refreshDHCPModal()"
+				//remove previous data in tbody
+				$('#DHCPResModal').hide();
+				$('#loader').show();
+				
+				update_page_content('id_dhcp_table_select','clear');
+				update_page_content('dhcp_statics_table','clear');
+				//remove previous data in tbody
+				update_page_content('id_dhcp_table_select','clear');
+				update_page_content('dhcp_statics_table','clear');
+				//get data from cgi
+				common_get_data("get_dhcp",get_dhcp_success_callback);
+				//common_get_data("get_reservation",get_reservation_success_callback);
+			});
+			
+			$("#btnClose").click(function(){
+				//javascript:CloseDHCP_Res()
+				$('#DHCPResModal').hide();
+				$('#loader').show();
+				location.reload();
+			});
+			
+			$("#btnCancel").click(function(){
+				//onclick="document.location.reload(true)"
+				location.reload();
+			});
+			
+			$("#id_manual_ip").change(function(){
+				update_page_content('id_hidden_static_ip_check','set',update_page_content('id_manual_ip','get'));
+			});
+		});
+	</script>
+</head>
+
+<body class="modal-open" onload="parent.location.hash='configuration'">
+    <form id="language_setting" name="status">
+		<input type="hidden" id="id_dhcp_status" name="dhcp_status" value="on">
+		<input type="hidden" id="id_hidden_dhcp_num" name="hidden_dhcp_num" value="">
+		<input type="hidden" id="id_hidden_dhcp_lease" name="hidden_dhcp_lease" value="">
+        <input type="hidden" id="id_hidden_entry_number" name="hidden_entry_number" value="0">
+		<input type="hidden" id="id_hidden_start_ip1" name="hidden_start_ip1" value="0">
+		<input type="hidden" id="id_hidden_start_ip2" name="hidden_start_ip2" value="0">
+		<input type="hidden" id="id_hidden_start_ip1_count" name="hidden_start_ip1_count" value="0">
+		<input type="hidden" id="id_hidden_start_ip2_count" name="hidden_start_ip2_count" value="0">
+		<input type="hidden" id="id_hidden_static_ip_check" value="1" name="hidden_static_ip_check">
+		<input type="hidden" id="id_csrf_token_value" value="" name="csrf_token_value">
+		
+		<center>
+            <div id="currentPage">configuration</div>
+            <div class="container content-t">
+                <div class="row content-color">
+					<!--Top Menu-->
+					<div class="container nav-fixtop">
+						<div id="mobile-bar">
+							<a class="menu-button c_page_menuButton"></a>
+							<a class="logo"></a>
+						</div>
+						<div id="header">
+							<div class="row">
+								<div class="col-md-12 col-sm-12 col-xs-12">
+									<div style="height: 10px; margin-left: 200px;">&nbsp;</div>
+									<div class="text-right" style="height: 20px; line-height: 1.3;">
+										<div class="log_in"></div><a class="Logout" href="javascript:logout(1)"><span v-html="$t('page_top_menu.str_logout')"></span></a>
+									</div>
+									<div style="height: 10px">&nbsp;</div>
+								</div>
+								<div class="col-md-12 col-sm-12 col-xs-12" style="height:15px">
+									<p class="brand-Version"><span v-html="$t('page_top_menu.str_version')"></span>:<span id="id_common_device_fw_version"></span>
+									</p>
+									<div style="height: 10px">&nbsp;</div>
+								</div>
+								<!--#exec cmd=". /sbin/update_brandlogo_hyperlink.sh"-->
+								<div class="col-md-9 col-sm-8 col-xs-6" style="height:22px">
+									<p class="brand-Name"> AX1800 Gigabit WiFi Router<span class="brand-ModelName"></span></p>
+								</div>
+								<div class="col-md-12 col-sm-12 col-xs-12">
+									<div style="height: 15px">&nbsp;</div>
+								</div>
+							</div>
+						</div>
+						<div class="row first-Menu" style="height:40px" style="display:none">
+							<div class="c_page_top_dashboard" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4" href="dh_devinfo.html">
+								<span v-html="$t('page_top_menu.str_dashboard')"></span></a>
+							</div>
+							<div class="c_page_top_configuration" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4 first-Menu-Sel" href="set_wan.html">
+								<span v-html="$t('page_top_menu.str_settings')"></span></a>
+							</div>
+							<div class="c_page_top_config_storage" style="display:none">
+								<a class="first-Menu-No-Sel col-md-2dot4 " href="usb_ftp_server.html">
+								<span v-html="$t('page_top_menu.str_usb_storage')"></span></a>
+							</div>
+						</div>
+					</div>
+
+					<!--Left Menu-->
+                    <div class="col-md-left" id="leftarea">
+                        <div id="leftMenu" class="left-menu">
+                            <nav class="nav navbar-default navbar-static-side" role="navigation">
+                                <div class="sidebar-collapse">
+                                    <ul class="nav__list nav metismenu" id="side-menu">
+                                        <li class="c_page_left_config_connectivity" style="display:none">
+                                            <input id="connectivity" type="radio" name="toggle" checked/>
+                                            <label for="connectivity" class="top-menu-link ">
+                                                <span class="fa fa-angle-right left-menu-tri "></span>
+												<span v-html="$t('config_page_left_menu.str_connectivity')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_connectivity_wan" id="wan" style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_wan.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_wan')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_connectivity_config" id="configuration"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected submenu-selected" href="set_lan.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_lan')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_connectivity_vlan" id="vlan"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_vlan.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_vlan')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_connectivity_mac" id="mac"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_mac_clone.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_connectivity_mac_clone')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                        <li class="c_page_left_config_wifi" style="display:none">
+                                            <input id="wifi" type="radio" name="toggle" />
+                                            <label for="wifi" class="top-menu-link">
+                                                <span class="fa fa-angle-right left-menu-tri"></span>
+                                                <span v-html="$t('config_page_left_menu.str_wifi')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_wifi_basicWireless" id="basicWireless"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected"
+                                                            href="set_basic_wifi.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_wifi_basic_settings')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_wifi_guestAccess" id="guestAccess"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_guest.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_wifi_guest_network')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_wifi_wifiBeamforming" id="wifiBeamforming"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_adv_wifi.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_wifi_beamforming')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                        <li class="c_page_left_config_security" style="display:none">
+                                            <input id="security" type="radio" name="toggle" />
+                                            <label for="security" class="top-menu-link">
+                                                <span class="fa fa-angle-right left-menu-tri"></span>
+                                                <span v-html="$t('config_page_left_menu.str_security')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_security_firewall" id="firewall"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected"
+                                                            href="set_firewall.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_firewall')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_wifi_macFilter" id="macFilter"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_wifi_filter.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_wireless_mac_filter')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_security_urlFilter" id="url_filter"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_url_filter.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_url_filtering')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_ddns" id="ddns"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_ddns.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_ddns')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_DMZ" id="DMZ"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_dmz.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_dmz')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_administration_gateway" id="gateway"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_upnp.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_UPnP')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_portForwarding" id="portForwarding"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_portfwd.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_port_forwarding')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_security_qos" id="qos"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_qos.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_security_qos')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                        <li class="c_page_left_config_administration" style="display:none">
+                                            <input id="administration" type="radio" name="toggle" />
+                                            <label for="administration" class="top-menu-link">
+                                                <span class="fa fa-angle-right left-menu-tri"></span>
+                                                <span v-html="$t('config_page_left_menu.str_device_management')"></span>
+                                            </label>
+                                            <ul class="group-list submenu-area nav nav-second-level">
+                                                <li class="submenu-td c_page_left_config_administration_admin" id="admin"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected"
+                                                            href="set_system.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_system_settings')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_password" id="password"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_password.html">
+														<span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+														<span v-html="$t('config_page_left_menu.str_device_management_login_password')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_management" id="management"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_mgmt.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_management')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_troubleshooting_diagnostics" id="ping"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_ping_test.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_ping_test')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_troubleshooting_log" id="log" style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_log.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_log')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+												<li class="submenu-td c_page_left_config_administration_cwmp" id="cwmp"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected " href="set_cwmp.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span>CWMP</span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_backup" id="backup"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_backup_restore.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_backup_restore')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_reset" id="reset"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_reboot_reset.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_reboot_reset')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_firmware" id="firmware"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected " href="set_firmware.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span v-html="$t('config_page_left_menu.str_device_management_update')"></span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                                <li class="submenu-td c_page_left_config_administration_fota" id="fota"  style="display:none">
+                                                    <div class="submenu-link">
+                                                        <a class="submenu-unselected" href="set_fota.html">
+                                                            <span width="12px">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                                            <span>FOTA</span>
+                                                        </a>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </nav>
+                        </div>
+                    </div>
+					
+					<!--Main-->
+                    <div style="overflow:auto; height:100%">
+                        <div class="col-md-right expand-transition" id="rightContent">
+                            <div class="right-content">
+                                <div class="table-title" v-html="$t('dashboard_configuration.str_local_subtitle1')"></div>
+                                <hr class="table-title-underline">
+                                <table class="table table-info">
+                                    <tbody>
+                                        <tr>
+                                            <td v-html="$t('dashboard_configuration.str_local_router_ip')"></td>
+											<td>
+												<input id="id_ip_all" type="hidden" class="num" maxlength="15"style="width:160px" value="" name="lan_ipaddr">
+												<input id="id_ip_0" type="text" class="num" maxlength="3" style="width:100px" value="" name="lan_ipaddr_0"> .
+												<input id="id_ip_1" type="text" class="num" maxlength="3" style="width:100px" value="" name="lan_ipaddr_1"> .
+												<input id="id_ip_2" type="text" class="num" maxlength="3" style="width:100px" value="" name="lan_ipaddr_2"> .
+												<input id="id_ip_3" type="text" class="num" maxlength="3" style="width:100px" value="" name="lan_ipaddr_3">
+											</td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard_configuration.str_local_router_mask')"></td>
+                                            <td>
+                                                <div class="selector"><span class="selectSpan"><p id="id_select_lan_netmask"></p></span>
+                                                    <select class="selectOption valid untouched pristine" id="lan_netmask" name="lan_netmask">
+                                                        <option value="255.255.255.0" selected="">255.255.255.0</option>
+                                                        <option value="255.255.255.128">255.255.255.128</option>
+                                                        <option value="255.255.255.192">255.255.255.192</option>
+                                                        <option value="255.255.255.224">255.255.255.224</option>
+                                                        <option value="255.255.255.240">255.255.255.240</option>
+                                                        <option value="255.255.255.248">255.255.255.248</option>
+                                                        <option value="255.255.255.252">255.255.255.252</option>
+                                                    </select>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard.str_router_information_domain_name')"></td>
+                                            <td>
+                                                <input type="text" id="id_machine_name" maxlength="15" size="17" name="machine_name" value="" disabled="disabled">
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+
+                                <br>
+                                <div class="table-title" v-html="$t('dashboard_configuration.str_local_subtitle2')"></div>
+                                <hr class="table-title-underline">
+                                <table class="table table-info">
+                                    <tbody>
+                                        <tr>
+                                            <td>
+												<div class="checker">
+												<span id="id_span_check" class="cl_lan_status">
+													<input type="checkbox" id="_lan_proto" name="lan_proto" value="1">
+												</span>
+												</div>
+                                                <!--
+												<div class="checker ">
+													<span class="checked">
+														<input type="checkbox" id="_lan_proto" name="lan_proto" value="1" checked="checked">
+													</span>
+												</div>
+												-->
+												<span class="checkstd">DHCP Server</span>
+											</td>
+                                            <td>
+                                                <button id="id_dhcp_res_main_btn" class="btn " type="button" name="dhcp_res" v-html="$t('common_btn_list.btn_str_show_dhcp_window')"></button>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard_configuration.str_local_dhcp_start_ip')"></td>
+                                            <td>
+												<!--onblur="Sel_SubMask_onblur(this.form.lan_netmask,this.form,'dhcp_start')"-->
+                                                <span id="id_startip_0"></span> . <span id="id_startip_1"></span> . <span id="id_startip_2"></span>.
+                                                <input id="id_startip_3" type="text" maxlength="3" style="width:100px" value="" name="dhcp_start_tmp" class="num">
+												<input id="id_startip_all" type="hidden" class="num" maxlength="15"style="width:160px" value="" name="dhcpstart_ip">
+											</td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard_configuration.str_local_dhcp_max')"></td>
+                                            <td>
+												<!--onblur="Sel_SubMask_onblur(this.form.lan_netmask,this.form,'dhcp_num')"-->
+                                                <input id="id_dhcp_num" type="text" maxlength="3" style="width:100px" value="" name="dhcp_num" class="num">
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard_configuration.str_local_dhcp_ip_range')"></td>
+                                            <td><span id="DymRange"></span></td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard_configuration.str_local_dhcp_leasetime')"></td>
+                                            <td>
+                                                <input id="id_dhcp_lease" type="text" maxlength="4" style="width:100px" value="0" name="dhcp_lease" class="num">
+												<span v-html="$t('dashboard_configuration.str_local_dhcp_minutes')"></span>
+											</td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard_configuration.str_local_dhcp_dns1')"></td>
+											<td>
+												<input type="hidden" class="num" maxlength="15"style="width:160px" value="" name="dns1" id="id_dns1">
+												<input type="text" class="num" maxlength="3" style="width:100px" value="" name="lan_dns0_0" id="id_dns00"> .
+												<input type="text" class="num" maxlength="3" style="width:100px" value="" name="lan_dns0_1" id="id_dns01"> .
+												<input type="text" class="num" maxlength="3" style="width:100px" value="" name="lan_dns0_2" id="id_dns02"> .
+												<input type="text" class="num" maxlength="3" style="width:100px" value="" name="lan_dns0_3" id="id_dns03">
+											</td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard_configuration.str_local_dhcp_dns2')"></td>
+											<td>
+												<input type="hidden" class="num" maxlength="15"style="width:160px" value="" name="dns2" id="id_dns2">
+												<input type="text" class="num" maxlength="3" style="width:100px" value="" name="lan_dns1_0" id="id_dns10"> .
+												<input type="text" class="num" maxlength="3" style="width:100px" value="" name="lan_dns1_1" id="id_dns11"> .
+												<input type="text" class="num" maxlength="3" style="width:100px" value="" name="lan_dns1_2" id="id_dns12"> .
+												<input type="text" class="num" maxlength="3" style="width:100px" value="" name="lan_dns1_3" id="id_dns13">
+											</td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard_configuration.str_local_dhcp_dns3')"></td>
+											<td>
+												<input type="hidden" class="num" maxlength="15"style="width:160px" value="" name="dns3" id="id_dns3">
+												<input type="text" class="num" maxlength="3" style="width:100px" value="" name="lan_dns2_0" id="id_dns20"> .
+												<input type="text" class="num" maxlength="3" style="width:100px" value="" name="lan_dns2_1" id="id_dns21"> .
+												<input type="text" class="num" maxlength="3" style="width:100px" value="" name="lan_dns2_2" id="id_dns22"> .
+												<input type="text" class="num" maxlength="3" style="width:100px" value="" name="lan_dns2_3" id="id_dns23">
+											</td>
+                                        </tr>
+                                        <tr>
+                                            <td v-html="$t('dashboard_configuration.str_local_wins')"></td>
+											<td>
+												<input type="hidden" class="num" maxlength="15"style="width:160px" value="" name="wan_wins" id="id_wan_wins">
+												<input type="text" class="num" maxlength="3" style="width:100px" value="" name="wan_wins_0" id="id_wan_wins_0"> .
+												<input type="text" class="num" maxlength="3" style="width:100px" value="" name="wan_wins_1" id="id_wan_wins_1"> .
+												<input type="text" class="num" maxlength="3" style="width:100px" value="" name="wan_wins_2" id="id_wan_wins_2"> .
+												<input type="text" class="num" maxlength="3" style="width:100px" value="" name="wan_wins_3" id="id_wan_wins_3">
+											</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <div class="form-actions">
+									<button class="btn btn-primary " id="btnSave" type="button" name="" v-html="$t('common_btn_list.btn_str_save')"></button> 
+                                    <button class="btncancel " id="btnCancel" type="button" name=""  v-html="$t('common_btn_list.btn_str_cancel')"></button> 
+								</div>
+								<br><br><br>
+							</div>
+                        </div>
+                    </div>
+                </div>
+				
+				<!-- Loading Modal -->
+                <div id="loader" style="display: none;">
+                    <div class="modal" role="diglog" _v-f353fd1c="">
+                        <div class="modal-dialog modal-sm">
+                            <div class="modal-content">
+                                <div class="loadingImg" _v-f353fd1c="">
+                                    <div class="row">
+                                        <div class="col-md-12">
+                                            <div class="v-spinner">
+                                                <div class="v-clip" style="height: 35px; width: 35px; border-width: 2px; border-style: solid; border-color: rgb(0, 104, 217) rgb(0, 104, 217) transparent; border-radius: 100%; background: transparent !important;">&nbsp;</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-12">
+                                            <p>
+                                               <span v-html="$t('common_str_list.str_wait')"></span>...
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+				
+				<!-- Loading Modal 2 -->
+                <div id="loader2" style="display: none;">
+                    <div class="modal" role="diglog" _v-f353fd1c="">
+                        <div class="modal-dialog modal-sm">
+                            <div class="modal-content">
+                                <div class="loadingImg" _v-f353fd1c="">
+                                    <div class="row">
+                                        <div class="col-md-12">
+                                            <div class="v-spinner">
+                                                <div class="v-clip" style="height: 35px; width: 35px; border-width: 2px; border-style: solid; border-color: rgb(0, 104, 217) rgb(0, 104, 217) transparent; border-radius: 100%; background: transparent !important;">&nbsp;</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-12">
+                                            <p>
+                                               <span v-html="$t('dashboard_configuration.str_lan_wait_by_ipchanged')"></span>...
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="DHCPResModal" style="display: none;">
+                    <div class="modal" role="diglog" _v-f353fd1c="">
+                        <div class="modal-dialog" role="document" id="popModalDialog" style="width:56%;">
+                            <div class="modal-content" id="popModalContent">
+                                <div class="pop-modal">
+                                    <div class="modal-header">
+                                        <button class="close" type="button" onclick="CloseDHCP_Res()">×</button>
+                                        <h3 v-html="$t('dashboard_configuration.str_local_dhcp_table_title')"></h3>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="table-title" style="text-align: center;" v-html="$t('dashboard_configuration.str_local_dhcp_table_subtitle1')"></div>
+                                        <hr class="table-title-underline">
+                                        <div style="overflow-x:auto; height: 350px;">
+                                            <div class="table-box-warpper table-responsive">
+                                                <table class="table table-info-bg table-bordered dhcp_table1">
+                                                    <thead>
+                                                        <tr>
+                                                            <td v-html="$t('dashboard_configuration.str_local_dhcp_table_show_name')"></td>
+                                                            <td v-html="$t('dashboard_configuration.str_local_dhcp_table_show_interface')"></td>
+                                                            <td v-html="$t('dashboard_configuration.str_local_dhcp_table_show_ip')"></td>
+                                                            <td v-html="$t('dashboard_configuration.str_local_dhcp_table_show_mac')"></td>
+                                                            <td v-html="$t('dashboard_configuration.str_local_dhcp_table_show_select')"></td>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody id="id_dhcp_table_select">
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                            <div class="text-right" style="margin-top: -1em; margin-bottom: 1em;">
+                                                <button id="id_dhcp_reserve_select_btn" class="btn short" type="button" name="" v-html="$t('common_btn_list.btn_str_show_dhcp_add_clients')"></button>
+                                            </div>
+
+                                            <div class="table-title" style="text-align: center;" v-html="$t('dashboard_configuration.str_local_dhcp_table_subtitle2')"></div>
+                                            <hr class="table-title-underline">
+                                            <div class="table-box-warpper table-responsive">
+                                                <table class="table table-info-bg table-bordered dhcp_table2">
+                                                    <thead>
+                                                        <tr>
+                                                            <td style="width:23%;" v-html="$t('dashboard_configuration.str_local_dhcp_table_set_nhame')"></td>
+                                                            <td style="width:29%;" v-html="$t('dashboard_configuration.str_local_dhcp_table_set_ip')"></td>
+                                                            <td style="width:31%;" v-html="$t('dashboard_configuration.str_local_dhcp_table_set_mac')"></td>
+                                                            <td style="width:17%;">&nbsp;</td>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <tr>
+                                                            <td>
+                                                                <input id="id_manual_name" style="width:165px" type="text" maxlength="15" size="13" name="manual_name" value="">
+                                                            </td>
+                                                            <td dir="ltr">
+                                                                <span id="id_manual_ip_prefix" >192.168.1.</span>
+                                                                <input id="id_manual_ip" type="text" class="num" maxlength="3" style="width:60px;" name="manual_ip" value="0">
+                                                            </td>
+                                                            <td>
+                                                                <input id="id_manual_mac" type="text" maxlength="17" size="15" style="width:165px;" name="manual_mac" value="00:00:00:00:00:00">
+                                                            </td>
+                                                            <td>
+                                                                <button id="id_dhcp_reserve_static_add" class="btn " type="button" name="add1" v-html="$t('common_btn_list.btn_str_add')"></button>
+                                                            </td>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                            <div class="TitleofContent" style="text-align: center;" v-html="$t('dashboard_configuration.str_local_dhcp_table_subtitle3')"></div>
+												<div class="table-box-warpper table-responsive">
+													<table id="id_outer_dhcp_statics_table" class="table table-info-bg table-bordered dhcp_table3">
+														<thead>
+															<tr>
+																<td style="width:23%;" v-html="$t('dashboard_configuration.str_local_dhcp_table_reserve_name')"></td>
+																<td style="width:29%;" v-html="$t('dashboard_configuration.str_local_dhcp_table_reserve_ip')"></td>
+																<td style="width:31%;" v-html="$t('dashboard_configuration.str_local_dhcp_table_reserve_mac')"></td>
+																<td style="width:17%;">&nbsp;</td>
+															</tr>
+														</thead>
+														<tbody id="dhcp_statics_table">
+														</tbody>
+													</table>
+												</div>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button class="btn btn-primary " id="btnSave2" type="button" name="" v-html="$t('common_btn_list.btn_str_save')"></button>
+                                        <button class="btncancel " id="btnCancel2" type="button" name="" v-html="$t('common_btn_list.btn_str_cancel')"></button>
+                                        <button class="btn " id="btnRefresh" type="button" name="" v-html="$t('common_btn_list.btn_str_refresh')"></button>
+                                        <button class="btn " id="btnClose" type="button" name="" v-html="$t('common_btn_list.btn_str_close')"></button>
+                                    </div>
+                                    </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </center>
+    </form>
+</body>
+
+</html>

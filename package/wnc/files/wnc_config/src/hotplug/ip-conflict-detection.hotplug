@@ -1,0 +1,264 @@
+#!/bin/sh
+
+wan_type=$(uci -q get network_database.current_protocol.protocol)
+wifi_ntw_mode_2g=$(uci -q get wireless.radio0.wirelessmode)
+wifi_ntw_mode_5g=$(uci -q get wireless.radio1.wirelessmode)
+lan_ip=$(uci -q get network.lan.ipaddr)
+lan_mask=$(uci -q get network.lan.netmask)
+class_a_default_ip="10.0.1.1"
+class_b_default_ip="172.16.1.1"
+class_c_default_ip="192.168.1.1"
+
+#
+#  $1 : wan/vpn ip addr
+#  $2 : wan/vpn netmask bit
+# ret : 0 : no ip conflicting,
+#       1 : ip conflicting detected,
+#      -1 : error
+check_ip_conflict()
+{
+    ip_ntw=$(ipcalc.sh $1 $2 |grep NETWORK |cut -d '=' -f 2)
+    lan_ip_ntw=$(ipcalc.sh $lan_ip $lan_mask |grep NETWORK |cut -d '=' -f 2)
+    if [ "$ip_ntw" = "0.0.0.0" -o "$lan_ip_ntw" = "0.0.0.0" ]; then
+        echo "-1"
+        return
+    fi
+
+    local ret=0
+    if [ "$ip_ntw" = "$lan_ip_ntw" ]; then
+        ret=1
+    fi
+
+    echo "$ret"
+}
+
+#
+#  $1 : ip addr
+# ret : network class(class_a,class_b,class_c), -1:error
+get_network_class()
+{
+    #class a: 0.0.0.0   ~ 172.255.255.255
+    #class b: 128.0.0.0 ~ 191.255.255.255
+    #class c: 192.0.0.0 ~ 223.255.255.255
+    #class d: 224.0.0.0 ~ 239.255.255.255(multicast)
+    local ret=""
+    ip_lead_bit=$(echo $1 | cut -d '.' -f 1)
+    if [ $ip_lead_bit -lt 128 ]; then
+        ret="class_a"
+    elif [ $ip_lead_bit -lt 192 ]; then
+        ret="class_b"
+    elif [ $ip_lead_bit -lt 224 ]; then
+        ret="class_c"
+    else
+        echo "invalied ip lead bit($ip_lead_bit)" > /dev/console
+        ret=-1
+    fi
+
+    echo "$ret"
+}
+
+#
+#  $1 : network class
+# $ret: bit mapping, -1:error
+gen_bit_mapping()
+{
+    #  bit mapping
+    #  class a: 100
+    #  class b: 010
+    #  class c: 001
+    local ret=""
+    if [ "$1" = "class_a" ]; then
+        ret=$((1 << 2))
+    elif [ "$1" = "class_b" ]; then
+        ret=$((1 << 1))
+    elif [ "$1" = "class_c" ]; then
+        ret=$((1 << 0))
+    else
+        echo "unknown network class:$1" > /dev/console
+        ret=-1
+    fi
+
+    echo "$ret"
+}
+
+#
+#  $1 : wan network class
+#  $2 : vpn network class
+# ret : 1:ok, -1:error
+change_lan_network_class()
+{
+    echo "change lan ip..." > /dev/console
+
+    local ret=1
+    bit_mapping=""
+    if [ "$1" = "" ]; then
+       bit_mapping=$(gen_bit_mapping $2)
+    elif [ "$2" = "" ]; then
+       bit_mapping=$(gen_bit_mapping $1)
+    else
+       bit_mapping=$(($(gen_bit_mapping $1) | $(gen_bit_mapping $2)))
+    fi
+
+    target_ip=""
+    case $bit_mapping in
+        1)
+            #001
+            target_ip=$class_a_default_ip
+            echo "change lan ip ($lan_ip) to network class A ($class_a_default_ip)" > /dev/console
+            ;;
+        2)
+            #010
+            target_ip=$class_c_default_ip
+            echo "change lan ip ($lan_ip) to network class C ($class_c_default_ip)" > /dev/console
+            ;;
+        3)
+            #011
+            target_ip=$class_a_default_ip
+            echo "change lan ip ($lan_ip) to network class A ($class_a_default_ip)" > /dev/console
+            ;;
+        4)
+            #100
+            target_ip=$class_b_default_ip
+            echo "change lan ip ($lan_ip) to network class B ($class_b_default_ip)" > /dev/console
+            ;;
+        5)
+            #101
+            target_ip=$class_b_default_ip
+            echo "change lan ip ($lan_ip) to network class B ($class_b_default_ip)" > /dev/console
+            ;;
+        6)
+            #110
+            target_ip=$class_c_default_ip
+            echo "change lan ip ($lan_ip) to network class C ($class_c_default_ip)" > /dev/console
+            ;;
+        *)
+            ret=-1
+            echo "unknown error:$bit_mapping" > /dev/console
+            ;;
+    esac
+
+    if [ "$ret" = "1" ]; then
+        set_uci_config $target_ip
+    fi
+
+    echo "$ret"
+}
+
+#
+#  $1 : target lan ip
+set_uci_config()
+{
+    lan_dhcp_st_ip=$(uci -q get dhcp.lan.start)
+    lan_dhcp_st=$(echo $lan_dhcp_st_ip | cut -d '.' -f 4)
+    uci set network.lan.ipaddr=$1
+    uci set dhcp.lan.start=$(echo $1 | cut -d '.' -f 1-3).$lan_dhcp_st
+
+    target_gw_ip=$(echo $1 | cut -d '.' -f 1-2).33.1
+    uci set network.guest.ipaddr=$target_gw_ip
+    uci set dhcp.guest.start=$(echo $target_gw_ip | cut -d '.' -f 1-3).$lan_dhcp_st
+    uci commit
+}
+
+restart_lan_phy()
+{
+    #phy down
+    switch phy cl22 w 0 0 0x3900
+    switch phy cl22 w 1 0 0x3900
+    switch phy cl22 w 2 0 0x3900
+    switch phy cl22 w 3 0 0x3900
+
+    #phy up
+    switch phy cl22 w 0 0 0x1240
+    switch phy cl22 w 1 0 0x1240
+    switch phy cl22 w 2 0 0x1240
+    switch phy cl22 w 3 0 0x1240
+}
+
+disconnect_wifi()
+{
+    [ $wifi_ntw_mode_2g != 99 ] && iwpriv ra0 set DisConnectAllSta=1
+    [ $wifi_ntw_mode_5g != 99 ] && iwpriv rax0 set DisConnectAllSta=1
+}
+
+br_ctl_wifi()
+{
+    ubus -t 5 wait_for network.interface.lan
+    [ $wifi_ntw_mode_2g != 99 ] && brctl addif br-lan ra0
+    [ $wifi_ntw_mode_5g != 99 ] && brctl addif br-lan rax0
+}
+
+restart_srv()
+{
+    ubus call network reload
+    br_ctl_wifi
+    /etc/init.d/dnsmasq restart
+    restart_lan_phy
+    disconnect_wifi
+    service_guest_lan.sh restart
+    /etc/init.d/samba restart
+    /etc/init.d/avahi-daemon restart
+}
+
+[ ifup = "$ACTION" ] && {
+    echo "interface:$INTERFACE" > /dev/console
+    #echo "device:$DEVICE" > /dev/console
+
+    if [ "$INTERFACE" != "wan" -a "$INTERFACE" != "vpn" ]; then
+        return
+    fi
+
+    if [ "$wan_type" = "auto" -o "$wan_type" = "wbridge" ]; then
+        return
+    fi
+
+    local ret=0
+    wan_ip=$(ifstatus wan | jsonfilter -e '@["ipv4-address"][0].address')
+    wan_maskbit=$(ifstatus wan | jsonfilter -e '@["ipv4-address"][0].mask')
+    if [ -z "$wan_ip" ] || [ -z "$wan_maskbit" ] || [ -z "$lan_ip" ] || [ -z "$lan_mask" ]; then
+        return
+    fi
+
+    vpn_ip=""
+    vpn_maskbit=""
+    if [ "$wan_type" = "pptp" -o "$wan_type" = "l2tp" ]; then
+        vpn_ip=$(ifstatus vpn | jsonfilter -e '@["ipv4-address"][0].address')
+        vpn_maskbit=$(ifstatus vpn | jsonfilter -e '@["ipv4-address"][0].mask')
+        if [ -z "$vpn_ip" ] || [ -z "$vpn_maskbit" ]; then
+            return
+        fi
+    fi
+
+    wan_check=$(check_ip_conflict $wan_ip $wan_maskbit)
+    wan_ntw_cls=$(get_network_class $wan_ip)
+    wan_det=0
+    if [ "$wan_check" = "1" -a "$wan_ntw_cls" != "-1" ]; then
+        echo "wan ip($wan_ip) conflict detected" > /dev/console
+        wan_det=1
+    fi
+
+    vpn_ntw_cls=""
+    vpn_det=0
+    if [ "$wan_type" = "pptp" -o "$wan_type" = "l2tp" ]; then
+        vpn_check=$(check_ip_conflict $vpn_ip $vpn_maskbit)
+        vpn_ntw_cls=$(get_network_class $vpn_ip)
+        if [ "$vpn_check" = "1" -a "$vpn_ntw_cls" != "-1" ]; then
+            echo "vpn ip($vpn_ip) conflict detected" > /dev/console
+            vpn_det=1
+        fi
+    fi
+
+    if [ $wan_det = 1 -a $vpn_det = 1 ]; then
+        ret=$(change_lan_network_class $wan_ntw_cls $vpn_ntw_cls)
+    elif [ $wan_det = 1 -a $vpn_det = 0 ]; then
+        ret=$(change_lan_network_class $wan_ntw_cls "")
+    elif [ $wan_det = 0 -a $vpn_det = 1 ]; then
+        ret=$(change_lan_network_class "" $vpn_ntw_cls)
+    else
+        echo "no ip conflict" > /dev/console
+    fi
+
+    if [ "$ret" = "1" ]; then
+        sleep 1
+        restart_srv
+    fi
+}

@@ -1,0 +1,30 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2008 OpenWrt.org
+LOG_FIILE="/tmp/file_sharing"
+#LOG_FIILE="/dev/console"
+START=61
+
+start()
+{
+    echo "file_sharing start" >> $LOG_FIILE
+    #/sbin/service_samba.sh start
+    /etc/init.d/samba restart
+    /sbin/service_vsftpd.sh start
+
+}
+
+stop()
+{
+    echo "file_sharing  stop" >> $LOG_FIILE
+    #/sbin/service_samba.sh stop
+    sync; sync
+    /etc/init.d/samba stop
+    /sbin/service_vsftpd.sh stop
+}
+
+restart()
+{
+    echo "file_sharing  restart" >> $LOG_FIILE
+    stop
+    start
+}

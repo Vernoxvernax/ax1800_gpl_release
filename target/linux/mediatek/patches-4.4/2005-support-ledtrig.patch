@@ -1,0 +1,32 @@
+diff -Naur orig/arch/arm64/boot/dts/mediatek/mt7622-mt7531-ax1800.dts new/arch/arm64/boot/dts/mediatek/mt7622-mt7531-ax1800.dts
+--- orig/arch/arm64/boot/dts/mediatek/mt7622-mt7531-ax1800.dts	2021-05-13 13:43:20.084944636 +0800
++++ new/arch/arm64/boot/dts/mediatek/mt7622-mt7531-ax1800.dts	2021-05-14 14:14:22.727578219 +0800
+@@ -66,6 +66,28 @@
+ 		};
+ 	};
+ 
++	leds {
++		compatible = "gpio-leds";
++
++		led@1 {
++			label = "Ethernet_Link";
++			gpios = <&pio 91 0>;
++			default-state = "off";
++		};
++
++		led@2 {
++			label = "WiFi_5G_2G";
++			gpios = <&pio 92 0>;
++			default-state = "off";
++		};
++
++		led@3 {
++			label = "WPS";
++			gpios = <&pio 94 0>;
++			default-state = "off";
++		};
++	};
++
+ 	gsw: gsw@0 {
+ 		compatible = "mediatek,mt753x";
+ 		mediatek,ethsys = <&ethsys>;

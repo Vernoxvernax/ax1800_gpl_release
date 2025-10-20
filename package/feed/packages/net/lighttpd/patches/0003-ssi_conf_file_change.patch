@@ -1,0 +1,12 @@
+diff -Naur orig/doc/config/conf.d/ssi.conf new/doc/config/conf.d/ssi.conf
+--- orig/doc/config/conf.d/ssi.conf	2021-11-30 11:20:33.550881045 +0800
++++ new/doc/config/conf.d/ssi.conf	2021-11-30 11:20:55.682881403 +0800
+@@ -10,7 +10,7 @@
+ ##
+ ## which extensions should be ran through mod_ssi.
+ ##
+-ssi.extension              = ( ".shtml" )
++ssi.extension              = ( ".html" )
+ 
+ ##
+ ## The  ssi.conditional-requests  directive only affects requests

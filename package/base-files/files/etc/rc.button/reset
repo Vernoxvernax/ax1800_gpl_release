@@ -1,0 +1,37 @@
+#!/bin/sh
+
+. /lib/functions.sh
+
+OVERLAY="$( grep ' /overlay ' /proc/mounts )"
+
+if [ "$ACTION" == "timeout" ]; then
+	echo $SEEN > /dev/console
+	echo "Do LED blinking" > /dev/console
+	uci set system.led_wan.trigger=timer
+	uci set system.led_wlan.trigger=timer
+	uci set system.led_wps.trigger=timer
+	uci commit
+	/etc/init.d/led restart
+fi
+
+case "$ACTION" in
+pressed)
+	echo "RESET Button Pressed........." >> /tmp/sysbutton
+	[ -z "$OVERLAY" ] && return 0
+
+	return 5
+;;
+timeout)
+	. /etc/diag.sh
+	set_state failsafe
+;;
+released)
+	if [ "$SEEN" -ge 5 ]
+	then
+		echo "Restore to default" > /dev/console
+		mtd -r erase rootfs_data
+	fi
+;;
+esac
+
+return 0

@@ -1,0 +1,31 @@
+#!/bin/sh
+/sbin/block hotplug
+ISUSB=`echo $DEVPATH | grep "usb"`
+if [ "$DEVTYPE" = "disk" ] && [ "$ISUSB" != "" ]; then
+echo "" >> /tmp/file_sharing
+echo "mount.hotplug mount" >> /tmp/file_sharing
+echo "mount.hotplug ACTION=$ACTION" >> /tmp/file_sharing
+echo "mount.hotplug DEVICENAME=$DEVICENAME" >> /tmp/file_sharing
+echo "mount.hotplug DEVNAME=$DEVNAME" >> /tmp/file_sharing
+echo "mount.hotplug DEVPATH=$DEVPATH" >> /tmp/file_sharing
+echo "mount.hotplug DEVTYPE=$DEVTYPE" >> /tmp/file_sharing
+echo "mount.hotplug MAJOR=$MAJOR" >> /tmp/file_sharing
+echo "mount.hotplug MINOR=$MINOR" >> /tmp/file_sharing
+echo "mount.hotplug SEQNUM=$SEQNUM" >> /tmp/file_sharing
+echo "mount.hotplug SUBSYSTEM=$SUBSYSTEM" >> /tmp/file_sharing
+
+        case "$ACTION" in
+        add)
+            #add_storage
+            /sbin/storage_mount.sh add
+            /etc/init.d/file_sharing start
+        ;;
+        remove)
+            #remove_storage
+            /sbin/storage_mount.sh remove
+            /etc/init.d/file_sharing stop
+        ;;
+        esac
+
+fi
+

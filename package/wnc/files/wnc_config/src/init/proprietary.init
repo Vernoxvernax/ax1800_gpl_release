@@ -1,0 +1,9 @@
+#!/bin/sh /etc/rc.common
+USE_PROCD=1
+START=99
+start_service() {
+#    echo "start proprietary" >> /tmp/proprietary
+    procd_open_instance
+    procd_set_param command /bin/sh "/sbin/service_init.sh"
+    procd_close_instance
+}
